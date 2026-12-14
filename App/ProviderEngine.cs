@@ -102,12 +102,15 @@ sealed partial class MountEngine
             switch (spec.Type)
             {
                 case "onedrive":
+                {
                     status(write ? "Confirme o acesso de leitura e escrita no navegador." : "Confirme o acesso de leitura no navegador.");
-                    var drive = await CloudLogin.OneDrive(exe,ct,write);
+                    using var authEngine = await Task.Run(() => EngineLease.Open("fdnames.exe"),ct);
+                    var drive = await CloudLogin.OneDrive(authEngine.FileName,ct,write);
                     OneDriveFingerprint = OneDriveConsent.Verify(expectedOneDrive,drive.Id,drive.Type);
                     Set("DRIVE_ID",drive.Id); Set("DRIVE_TYPE",drive.Type); Set("TOKEN",drive.Token);
                     Set("ACCESS_SCOPES",OneDriveConsent.Scopes(write));
                     break;
+                }
                 case "terabox":
                     status("Solicitando QR ao TeraBox…");
                     var ticket = await CloudLogin.TeraBox(render,status,ct);

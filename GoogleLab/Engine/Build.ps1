@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Source)
 $ErrorActionPreference='Stop'
 $expected='90b51bb9bccc1df9ab0edb9524b30345315ab00b'
-$hash='AFEFCFB0490C773F6CEBA085A6D119DA392A4A48A33CFBE316D6530C526B76DF'
+$hash='093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40'
 $prev=$env:CGO_ENABLED
 Push-Location $Source
 try {

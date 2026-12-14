@@ -17,7 +17,7 @@ static class ReadMount
         if (!OperatingSystem.IsWindows() || Environment.GetLogicalDrives().Contains(Root)) return 7;
         var exe = Path.Combine(AppContext.BaseDirectory, "fdnames.exe");
         using (var stream = File.OpenRead(exe))
-            if (Convert.ToHexString(SHA256.HashData(stream)) != "AFEFCFB0490C773F6CEBA085A6D119DA392A4A48A33CFBE316D6530C526B76DF") throw new InvalidDataException("motor");
+            if (Convert.ToHexString(SHA256.HashData(stream)) != "093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40") throw new InvalidDataException("motor");
         var end = DateTime.UtcNow.AddHours(4);
         if (end < DateTime.UtcNow.AddMinutes(1)) return 8;
         var cfg = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };

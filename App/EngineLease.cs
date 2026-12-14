@@ -9,7 +9,7 @@ internal sealed class EngineLease : IDisposable
     internal static readonly Dictionary<string,string> Hashes = new()
     {
         ["rclone.exe"]=EngineChecks.WindowsX64Hash,
-        ["fdnames.exe"]="AFEFCFB0490C773F6CEBA085A6D119DA392A4A48A33CFBE316D6530C526B76DF",
+        ["fdnames.exe"]="093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40",
         ["tera.exe"]="8DC1CC2FFEFA66E9E15504784C9AEF91BC10A0C0438A513A821EA9C5C3D5BBDB",
         ["TeraMotor.exe"]="1734FBD5B7E2B8FFCB3B74D04A192B8859981DB7DEF1044186E27FB6BFF15169"
     };

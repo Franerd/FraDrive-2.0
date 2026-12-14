@@ -12,6 +12,7 @@ static class UnitStore
         "primary"=>DriveAccount.Primary,"secondary"=>DriveAccount.Secondary,
         _=>Path.Combine(Home,"Google",p.Id+".dpapi")};
 
+    internal static bool HasCatalog => File.Exists(Catalog);
     internal static List<UnitProfile> Load()
     {
         if(File.Exists(Catalog))

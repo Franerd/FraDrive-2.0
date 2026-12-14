@@ -1,9 +1,21 @@
+diff --git a/backend/onedrive/onedrive.go b/backend/onedrive/onedrive.go
+index 8f86650..2d59fac 100644
+--- a/backend/onedrive/onedrive.go
++++ b/backend/onedrive/onedrive.go
+@@ -91,6 +91,7 @@ var (
+ 
+ 	// Base config for how to auth
+ 	oauthConfig = &oauthutil.Config{
++		UsePKCE:      true,
+ 		Scopes:       scopeAccess,
+ 		ClientID:     rcloneClientID,
+ 		ClientSecret: obscure.MustReveal(rcloneEncryptedClientSecret),
 diff --git a/fra.go b/fra.go
 new file mode 100644
-index 0000000..323dd21
+index 0000000..d7cfa8f
 --- /dev/null
 +++ b/fra.go
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,17 @@
 +// Sync files and directories to and from local and remote object stores
 +//
 +// Nick Craig-Wood <nick@craig-wood.com>
@@ -12,7 +24,9 @@ index 0000000..323dd21
 +import (
 +	_ "github.com/rclone/rclone/backend/drive" // import all backends
 +	_ "github.com/rclone/rclone/backend/local" // import plugins
++	_ "github.com/rclone/rclone/backend/onedrive"
 +	"github.com/rclone/rclone/cmd"
++	_ "github.com/rclone/rclone/cmd/authorize"
 +	_ "github.com/rclone/rclone/cmd/cmount" // import all commands
 +)
 +

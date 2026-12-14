@@ -9,7 +9,20 @@ public partial class Dashboard
     internal bool CanUse(ProviderCard card,char letter)=>extras.All(c=>c==card||c.Profile.Letter!=letter);
     void LoadUnits()
     {
-        try {foreach(var u in UnitStore.Load()) AddCard(u);}
+        try
+        {
+            var existing = UnitStore.HasCatalog ? UnitStore.Load() : null;
+            if (existing == null || existing.Any(u=>u.Id=="primary" && u.Type=="drive"))
+            {
+                try
+                {
+                    if (LocalSession.MigrateDesktop(DriveAccount.Home))
+                        Hint.Text="Cliente Google protegido pelo Windows. O JSON antigo permanece em FraDrive2Dev. Guarde-o em local seguro.";
+                }
+                catch { Hint.Text="Não foi possível proteger o cliente antigo. Importe um JSON válido na unidade Google."; }
+            }
+            foreach(var u in existing ?? UnitStore.Load()) AddCard(u);
+        }
         catch {readOnlyCatalog=true;Hint.Text="Não foi possível abrir as configurações. Os dados foram preservados. Confira o perfil do Windows.";}
     }
     ProviderCard AddCard(UnitProfile profile)

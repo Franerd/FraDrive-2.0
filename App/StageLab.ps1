@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$Engine,
       [Parameter(Mandatory=$true)][string]$Destination,
       [string]$OfficialEngine,[string]$TeraEngine,[string]$TeraWriteEngine)
 $ErrorActionPreference='Stop'
-if((Get-FileHash -LiteralPath $Engine).Hash -ne 'AFEFCFB0490C773F6CEBA085A6D119DA392A4A48A33CFBE316D6530C526B76DF'){
+if((Get-FileHash -LiteralPath $Engine).Hash -ne '093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40'){
     throw 'Unexpected Google Drive engine'
 }
 if($TeraEngine){

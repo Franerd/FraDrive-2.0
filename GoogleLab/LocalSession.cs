@@ -8,6 +8,15 @@ static class LocalSession
             ? ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy("desktop"), DataProtectionScope.CurrentUser)
             : File.ReadAllBytes(path);
 
+    public static bool MigrateDesktop(string home)
+    {
+        var source = Path.Combine(home,"google.oauth.json");
+        var target = Path.Combine(home,"google-1.dpapi");
+        if (File.Exists(target) || !File.Exists(source)) return false;
+        Import(null,source,target);
+        return true;
+    }
+
     public static void Import(string? original, string selected, string destination)
     {
         if (new FileInfo(selected).Length > 65536) throw new InvalidDataException();
@@ -73,7 +82,15 @@ static class LocalSession
             catch (InvalidDataException) { }
             try { Import(null,source,target); throw new Exception("overwrite accepted"); }
             catch (IOException) { }
-            Console.WriteLine("Desktop import OK");
+            var legacy=Path.Combine(dir.FullName,"google.oauth.json");
+            var migrated=Path.Combine(dir.FullName,"google-1.dpapi");
+            File.Copy(source,legacy);
+            if (!MigrateDesktop(dir.FullName) || !Client(migrated).SequenceEqual(File.ReadAllBytes(legacy)))
+                throw new InvalidDataException();
+            File.WriteAllText(legacy,"invalid");
+            if (MigrateDesktop(dir.FullName) || !Client(migrated).SequenceEqual(File.ReadAllBytes(source)))
+                throw new InvalidDataException();
+            Console.WriteLine("Desktop import and migration OK");
         }
         finally { dir.Delete(true); }
         var id = Guid.NewGuid().ToString();

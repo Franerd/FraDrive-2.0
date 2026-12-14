@@ -14,7 +14,7 @@ record Grant(string Client, string Secret, string Token, string Refresh, DateTim
 sealed class DriveAccount : IDisposable
 {
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FraDrive2Dev");
-    public static string Primary => File.Exists(Path.Combine(Home,"google-1.dpapi")) ? Path.Combine(Home,"google-1.dpapi") : Path.Combine(Home,"google.oauth.json");
+    public static string Primary => Path.Combine(Home,"google-1.dpapi");
     public static string Secondary => Path.Combine(Home, "google-2.dpapi");
     internal string ClientFile {get;}
     public DriveAccount(bool second):this(second?Secondary:Primary){}
