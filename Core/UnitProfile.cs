@@ -4,6 +4,14 @@ public sealed record UnitProfile(string Id,string Type,string Name,char Letter,b
     string Address="",string User="",string Bucket="",string Region="",string Certificate="",bool ReadCache=false,
     int Bandwidth=0,int Buffer=3,string[]? FolderIds=null,string[]? FolderNames=null,int AccessVersion=0,string? GoogleIdentity=null)
 {
+    // A fresh revision invalidates an older saved password even on the same endpoint.
+    public Guid? ReconnectRevision { get; init; }
+    public bool MatchesReconnect(Guid? revision, string address, string user, string certificate,
+        bool write, bool readCache, string bucket, string region) =>
+        Type is "webdav" or "s3" && ReconnectRevision == revision &&
+        Write == write && ReadCache == readCache && Address == address && User == user &&
+        Certificate == certificate && (Type != "s3" || (Bucket == bucket && Region == region));
+
     public string? TeraFingerprint { get; init; }
     public string? OneDriveFingerprint { get; init; }
     public bool ResumeOnOpen { get; init; }

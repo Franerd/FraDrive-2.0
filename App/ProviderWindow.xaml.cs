@@ -85,8 +85,9 @@ public partial class ProviderWindow : Window
         try
         {
             bool readCache = ReadCache.IsVisible && ReadCache.IsChecked == true;
+            Guid? revision = spec.EndpointRequired ? Guid.NewGuid() : null;
             var profile = Remember.IsChecked == true ? new Reconnect(selected[0],Address.Text.Trim(),User.Text.Trim(),
-                Secret.Password,Bucket.Text.Trim(),Region.Text.Trim(),Certificate.Text.Trim(),Mode.SelectedIndex==1,readCache) : null;
+                Secret.Password,Bucket.Text.Trim(),Region.Text.Trim(),Certificate.Text.Trim(),Mode.SelectedIndex==1,readCache,revision) : null;
             var task = candidate.StartProvider(spec,selected[0],Address.Text.Trim(),User.Text.Trim(),
                 Secret.Password,Bucket.Text.Trim(),Region.Text.Trim(),Certificate.Text.Trim(),Mode.SelectedIndex==1,
                 img => { Qr.Source=img; Qr.Visibility=img == null ? Visibility.Collapsed : Visibility.Visible; },
@@ -100,7 +101,7 @@ public partial class ProviderWindow : Window
             await task;
             mounted = true;
             card.Profile=card.Profile with {Address=Address.Text.Trim(),User=User.Text.Trim(),Bucket=Bucket.Text.Trim(),
-                Region=Region.Text.Trim(),Certificate=Certificate.Text.Trim(),ReadCache=readCache,
+                Region=Region.Text.Trim(),Certificate=Certificate.Text.Trim(),ReadCache=readCache,ReconnectRevision=revision,
                 OneDriveFingerprint=candidate.OneDriveFingerprint,TeraFingerprint=candidate.TeraFingerprint};
             card.Attached(candidate,selected);
             if (spec.EndpointRequired)

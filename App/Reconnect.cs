@@ -6,7 +6,7 @@ using FraDrive.Core;
 namespace FraDrive;
 
 internal sealed record Reconnect(char Letter, string Address, string User, string Password,
-    string Bucket, string Region, string Certificate, bool Write, bool ReadCache = false)
+    string Bucket, string Region, string Certificate, bool Write, bool ReadCache = false, Guid? Revision = null)
 {
     const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string Name = "FraDrive2";

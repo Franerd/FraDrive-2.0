@@ -147,7 +147,13 @@ public partial class ProviderCard : UserControl
         try
         {
             var profile = Reconnect.Read(Profile.Id);
-            if (profile == null || profile.Write!=Profile.Write) { resume=false; return; }
+            if (profile == null || !Profile.MatchesReconnect(profile.Revision,profile.Address,profile.User,
+                profile.Certificate,profile.Write,profile.ReadCache,profile.Bucket,profile.Region))
+            {
+                resume=false;
+                Location.Text="Preferências de reconexão divergentes. Conecte manualmente.";
+                return;
+            }
             profile=profile with {Letter=Profile.Letter};
             Preferred = profile.Letter + ":";
             ProviderLetter.Text = Preferred;
