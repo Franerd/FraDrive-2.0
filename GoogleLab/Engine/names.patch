@@ -1,0 +1,180 @@
+diff --git a/fra.go b/fra.go
+new file mode 100644
+index 0000000..323dd21
+--- /dev/null
++++ b/fra.go
+@@ -0,0 +1,15 @@
++// Sync files and directories to and from local and remote object stores
++//
++// Nick Craig-Wood <nick@craig-wood.com>
++package main
++
++import (
++	_ "github.com/rclone/rclone/backend/drive" // import all backends
++	_ "github.com/rclone/rclone/backend/local" // import plugins
++	"github.com/rclone/rclone/cmd"
++	_ "github.com/rclone/rclone/cmd/cmount" // import all commands
++)
++
++func main() {
++	cmd.Main()
++}
+diff --git a/vfs/dir.go b/vfs/dir.go
+index d322c6a..ed4d99c 100644
+--- a/vfs/dir.go
++++ b/vfs/dir.go
+@@ -542,7 +542,7 @@ func (d *Dir) _readDir() error {
+ 		return err
+ 	}
+ 
+-	if d.vfs.Opt.BlockNormDupes { // do this only if requested, as it will have a performance hit
++	if d.vfs.Opt.BlockNormDupes && !(d.vfs.Opt.ReadOnly && os.Getenv("FRA_DRIVE_NAMES") == "1") { // do this only if requested, as it will have a performance hit
+ 		ci := fs.GetConfig(d.vfs.ctx)
+ 
+ 		// sort entries such that NFD comes before NFC of same name
+@@ -727,9 +727,19 @@ func (mv manageVirtuals) end(d *Dir) {
+ // set the last read time - must be called with the lock held
+ func (d *Dir) _readDirFromEntries(entries fs.DirEntries, dirTree dirtree.DirTree, when time.Time) error {
+ 	var err error
++	var aliases []string
++	if d.vfs.Opt.ReadOnly && os.Getenv("FRA_DRIVE_NAMES") == "1" {
++		aliases, err = fraNames(entries)
++		if err != nil {
++			return err
++		}
++	}
+ 	mv := d._newManageVirtuals()
+-	for _, entry := range entries {
++	for idx, entry := range entries {
+ 		name := path.Base(entry.Remote())
++		if aliases != nil {
++			name = aliases[idx]
++		}
+ 		if d.vfs.Opt.Links {
+ 			name, _ = strings.CutSuffix(name, fs.LinkSuffix)
+ 		}
+diff --git a/vfs/fra_names.go b/vfs/fra_names.go
+new file mode 100644
+index 0000000..8983bed
+--- /dev/null
++++ b/vfs/fra_names.go
+@@ -0,0 +1,84 @@
++package vfs
++
++import (
++	"crypto/sha256"
++	"fmt"
++	"github.com/rclone/rclone/fs"
++	"golang.org/x/text/unicode/norm"
++	"os"
++	"path"
++	"sort"
++	"strings"
++)
++
++type fraName struct {
++	leaf, id string
++	dir      bool
++}
++
++func fraKey(name string) string { return strings.ToUpper(norm.NFC.String(name)) }
++func fraPlan(rows []fraName) ([]string, error) {
++	reserved := map[string]bool{}
++	groups := map[string][]int{}
++	out := make([]string, len(rows))
++	for i, r := range rows {
++		k := fraKey(r.leaf)
++		reserved[k] = true
++		groups[k] = append(groups[k], i)
++		out[i] = r.leaf
++	}
++	for _, indexes := range groups {
++		if len(indexes) < 2 {
++			continue
++		}
++		sort.Slice(indexes, func(a, b int) bool {
++			x, y := rows[indexes[a]], rows[indexes[b]]
++			if x.dir != y.dir {
++				return x.dir
++			}
++			return x.id < y.id
++		})
++		n := 2
++		for _, i := range indexes[1:] {
++			r := rows[i]
++			if r.dir || r.id == "" {
++				return nil, fmt.Errorf("ambiguous directory or missing object ID")
++			}
++			ext := path.Ext(r.leaf)
++			if ext == r.leaf {
++				ext = ""
++			}
++			for {
++				candidate := fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(r.leaf, ext), n, ext)
++				n++
++				k := fraKey(candidate)
++				if reserved[k] {
++					continue
++				}
++				reserved[k] = true
++				out[i] = candidate
++				break
++			}
++		}
++	}
++	return out, nil
++}
++func fraNames(entries fs.DirEntries) ([]string, error) {
++	rows := make([]fraName, len(entries))
++	for i, e := range entries {
++		rows[i].leaf = path.Base(e.Remote())
++		_, rows[i].dir = e.(fs.Directory)
++		if obj, ok := e.(fs.IDer); ok {
++			rows[i].id = obj.ID()
++		}
++	}
++	names, err := fraPlan(rows)
++	if err == nil && len(entries) > 0 && path.Dir(entries[0].Remote()) == "." {
++		if salt := os.Getenv("FRA_PROBE"); salt != "" {
++			for i, row := range rows {
++				fmt.Fprintf(os.Stderr, "FD-MAP %x\n", sha256.Sum256([]byte(salt+"\x00"+row.id+"\x00"+names[i])))
++			}
++		}
++	}
++	return names, err
++}
+diff --git a/vfs/fra_names_test.go b/vfs/fra_names_test.go
+new file mode 100644
+index 0000000..282e709
+--- /dev/null
++++ b/vfs/fra_names_test.go
+@@ -0,0 +1,29 @@
++package vfs
++
++import (
++	"reflect"
++	"testing"
++)
++
++func TestFraNames(t *testing.T) {
++	cases := []struct {
++		in       []fraName
++		expected []string
++	}{
++		{[]fraName{{"a.txt", "b", false}, {"a.txt", "a", false}, {"a (2).txt", "z", false}}, []string{"a (3).txt", "a.txt", "a (2).txt"}},
++		{[]fraName{{"a.txt", "a", false}, {"a.txt", "b", false}}, []string{"a.txt", "a (2).txt"}},
++		{[]fraName{{"A", "b", false}, {"a", "a", false}}, []string{"A (2)", "a"}},
++		{[]fraName{{".env", "b", false}, {".env", "a", false}}, []string{".env (2)", ".env"}},
++		{[]fraName{{"a", "a", false}, {"a", "b", true}}, []string{"a (2)", "a"}},
++		{[]fraName{{"é", "1", false}, {"e\u0301", "2", false}}, []string{"é", "e\u0301 (2)"}},
++	}
++	for _, c := range cases {
++		got, err := fraPlan(c.in)
++		if err != nil || !reflect.DeepEqual(got, c.expected) {
++			t.Fatal(got, err)
++		}
++	}
++	if _, err := fraPlan([]fraName{{"a", "a", true}, {"a", "b", true}}); err == nil {
++		t.Fatal("directory collision")
++	}
++}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FraDrive 2.0 — Suas nuvens no Explorador de Arquivos</title>
+<meta name="description" content="Aprenda a montar Google Drive, OneDrive, MEGA, TeraBox, WebDAV e S3 como unidades de rede no Windows com o FraDrive.">
+<link rel="icon" href="FraDrive.ico">
+<link rel="stylesheet" href="site.css">
+<header><a class="brand" href="#"><img src="FraDrive.ico" alt="">FraDrive <small>2.0</small></a>
+<nav><a href="#guia">Como usar</a><a href="#servicos">Provedores</a><a href="#faq">Dúvidas</a></nav>
+<a class="git" href="https://github.com/Franerd/FraDrive-2.0">GitHub ↗</a></header>
+<main>
+<section class="hero"><div><label>WINDOWS X64 &nbsp; / &nbsp; USO PESSOAL</label>
+<h1>Suas nuvens no <span>Explorador de Arquivos.</span></h1>
+<p>O FraDrive transforma cada conta em uma unidade de rede. Escolha uma letra e abra seus arquivos direto pelo Windows.</p>
+<a class="primary" href="#instalar">Baixar para Windows &nbsp; ↓</a><a href="#servicos">Ver provedores</a></div>
+<div class="demo">
+<div class="window">
+<div class="bar"><i></i> Este Computador <b>−　 □　 ×</b></div>
+<div class="path">←　 →　 ↑　 <em>▣　 ›　 Este Computador</em></div>
+<div class="area"><strong>⌄　Locais de rede (<output>2</output>)</strong>
+<div class="drive"><img src="FraDrive.ico" alt=""><div>Google Drive (G:)<small>Somente leitura</small></div></div>
+<div class="drive" id="one"><img src="FraDrive.ico" alt=""><div>OneDrive (O:)<small>Somente leitura</small></div></div>
+</div></div>
+<div class="sim"><div aria-live="polite" id="status">Simulação • Duas unidades</div><button id="toggle">Desmontar O:</button></div>
+</div></section>
+<section id="instalar"><label>PRÉ-LANÇAMENTO &nbsp; / &nbsp; 2.0.0.21</label>
+<h2>Instale o FraDrive no Windows</h2>
+<p>Versão experimental para Windows x64, sem assinatura digital Authenticode. O Windows pode mostrar um aviso de editor desconhecido. Teste com cópias descartáveis. A validação usa WebDAV local. Finalize os envios antes de atualizar. Filas de escrita da antiga pasta FraDrive não são reaplicadas à raiz. Para atualizar, aguarde a fila esvaziar, desmonte as unidades e escolha Sair na bandeja. Execute o novo instalador sem desinstalar a versão anterior.</p>
+<div class="grid">
+<article><label>01</label><h3>Confira os requisitos</h3>Se ainda não estiverem instalados, baixe o <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET Desktop Runtime 10 x64</a> e o <a href="https://winfsp.dev/rel/">WinFsp</a>. Instale ambos antes de abrir o FraDrive.</article>
+<article><label>02</label><h3>Extraia o ZIP</h3>Baixe o pacote abaixo. Clique com o botão direito no arquivo e escolha <strong>Extrair tudo</strong>. Abra <strong style="overflow-wrap:anywhere">FraDrive-2.0.0.21-lab.exe</strong> e siga o assistente. Para iniciar o aplicativo, marque a caixa antes de clicar em Concluir.</article>
+<article><label>03</label><h3>Inicie pelo menu</h3>Procure <strong>FraDrive 2.0</strong> no menu Iniciar. Escolha uma letra livre e teste primeiro em somente leitura. O cache pode manter cópias locais sem criptografia.</article>
+</div>
+<p><a class="primary" href="https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.21-preview/FraDrive-2.0.0.21-Windows-x64.zip">Baixar ZIP · 80,3 MB ↓</a> <a href="https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.21-preview">Notas da versão ↗</a></p>
+<details><summary>Como conferir o download</summary><p>Na pasta do download, abra o PowerShell e execute <code style="overflow-wrap:anywhere">Get-FileHash FraDrive-2.0.0.21-Windows-x64.zip</code>. Se o SHA-256 for diferente, não execute o instalador.</p><p style="overflow-wrap:anywhere">9DC53EE8904052065EE9EDB5CA6961046F580121BAE58A50C4B3C359A24AD863</p></details>
+</section>
+<section id="guia"><label>PRIMEIROS PASSOS</label><h2>Como montar uma unidade</h2>
+
+<div class="grid">
+<article><label>01</label><h3>Escolha o serviço</h3>O painel começa vazio. Clique em <strong>+ Adicionar unidade</strong>, escolha o provedor e dê um nome à unidade. Para outra conta do mesmo serviço, repita esse passo com outro nome e outra letra.</article>
+<article><label>02</label><h3>Reserve uma letra</h3>Escolha uma letra e o modo antes de autorizar. <strong>Salvar</strong> não inicia o login. Em <strong>Salvar e conectar</strong>, revise os ajustes e confirme. Somente leitura é o padrão.</article>
+<article><label>03</label><h3>Abra o Explorador</h3>Pressione <strong>Win + E</strong>. Em Este Computador, procure a unidade em Locais de rede. Abra uma pasta e copie um arquivo para o PC.</article>
+</div></section>
+<section id="servicos"><label>SEIS PROVEDORES</label><h2>Como conectar sua conta</h2>
+<p>Selecione o serviço para ver as instruções. A conexão acontece no aplicativo. Esta página não recebe credenciais.</p>
+<details open><summary>Google Drive</summary><p>No Google Cloud, crie um projeto pessoal, ative a Google Drive API e crie um cliente OAuth para computador. Baixe o JSON, importe-o no assistente do FraDrive e autorize a mesma conta no navegador. Para outra conta pessoal, repita a configuração com o projeto dela e use outra letra. Em leitura, clique em <strong>Conectar em leitura</strong> e escolha Meu Drive ou uma subpasta. Para escrever, selecione <strong>Leitura e escrita</strong> e clique em <strong>Autorizar e montar</strong>. O Google pedirá permissão para gerenciar os arquivos do Drive. A montagem abre a raiz de Meu Drive. A permissão anterior da pasta FraDrive não é suficiente.</p></details>
+<details ><summary>OneDrive</summary><p>Entre na conta Microsoft pelo navegador. Confira as permissões solicitadas pelo rclone, o motor de montagem usado pelo FraDrive. A sessão fica em memória, por isso pode ser preciso entrar novamente após sair.</p></details>
+<details ><summary>MEGA</summary><p>Digite e-mail e senha na janela do aplicativo e informe o código de verificação se solicitado. Confira a conta em modo de leitura antes de habilitar gravação.</p></details>
+<details ><summary>TeraBox · experimental</summary><p>Leia o QR exibido pelo FraDrive com o aplicativo TeraBox e confirme no celular. O conector comunitário pode deixar de funcionar se o serviço mudar. A escrita abrange a raiz da conta. Se o conector não confirmar a identidade para separar o cache, use somente leitura. Evite arquivos vazios.</p></details>
+<details ><summary>WebDAV</summary><p>Informe o endereço HTTPS da pasta, usuário e senha. Se o servidor usar uma autoridade certificadora privada, indique o certificado da autoridade em formato PEM. A reconexão ao entrar no Windows é opcional.</p></details>
+<details ><summary>S3</summary><p>Use um serviço compatível com endereçamento por caminho (path-style). Informe o endpoint HTTPS sem o bucket, depois o bucket, a região, a chave de acesso e a chave secreta. Prefira chaves limitadas ao bucket necessário.</p></details>
+</section>
+<section id="faq"><label>DÚVIDAS FREQUENTES</label><h2>Depois de montar</h2>
+<details open><summary>Como enviar um ZIP grande na versão 2.0.0.21?</summary><p>Monte o Google Drive em leitura e escrita e clique em <strong>Enviar ZIP</strong> no cartão da unidade. Escolha um ZIP ou ZIP64 pronto no computador ou na rede. O FraDrive cria uma pasta exclusiva no Meu Drive. Mantenha a origem acessível até terminar a conferência de tamanho e MD5, que relê o arquivo. Em caso de interrupção, confira o destino antes de repetir.</p><p>O botão envia diretamente. Arrastar pelo Explorador ainda usa o cache local. A meta padrão é 2 GiB, com limpeza de arquivos inativos sincronizados após um minuto e meta de 15 GiB livres. Arquivos abertos ou pendentes podem exceder esses limites.</p></details>
+<details><summary>Como funciona a saída pela bandeja?</summary><p>A barra inclui a finalização da instalação. Após autorizar o Google Drive, a página tenta fechar sozinha. Se continuar aberta, use Ctrl + W ou o × da aba. O código de autorização fica no fluxo local e não é enviado ao site. Confira a conexão no aplicativo.</p><p>Use Sair na bandeja mesmo com unidades montadas. O aplicativo tenta desmontá-las e aguarda operações pendentes em segundo plano. Se a saída demorar, feche arquivos em uso e confira a fila.</p></details>
+<details><summary>Como reinstalar do zero na versão 2.0.0.21?</summary><p>Conclua os envios, desmonte as unidades e saia pela bandeja. Ao remover o FraDrive pelo Windows, marque <strong>Fazer desinstalação limpa</strong> para excluir unidades configuradas, preferências, credenciais, sessões e cache sincronizado deste usuário. A nuvem, o WinFsp e o .NET ficam intactos. Deixe a caixa desmarcada para manter a configuração.</p></details>
+<details><summary>O que mudou na versão 2.0.0.17?</summary><p>Google Drive e TeraBox não usam mais a pasta FraDrive como limite de escrita. Perfis anteriores desses dois serviços voltam em somente leitura. A escrita permite também alterar e excluir arquivos existentes, respeitando as permissões da conta, da pasta WebDAV ou do bucket S3. Use arquivos descartáveis no piloto.</p></details>
+<details><summary>Como editar ou remover uma unidade?</summary><p>Desconecte a unidade e clique na engrenagem para trocar o nome, alterar a letra ou excluir a configuração. Excluir mantém os arquivos remotos e o cache. Para alterar o acesso, escolha Salvar e conectar. Não remova configurações com envios pendentes.</p></details>
+<details><summary>O que acontece quando reabro o FraDrive?</summary><p>O FraDrive tenta retomar unidades Google montadas ao sair, na mesma letra e com o mesmo acesso. Para escrita, guarda a renovação da sessão no catálogo protegido pelo Windows (DPAPI) até a próxima abertura. Se não quiser essa retomada, desmonte antes de sair. WebDAV e S3 dependem da opção de reconexão. OneDrive, MEGA, TeraBox e sessões expiradas podem exigir nova autorização. Se a letra estiver ocupada, libere-a antes de montar.</p></details>
+<details><summary>Posso salvar arquivos direto na unidade?</summary><p>Sim, se habilitar a escrita e a conta permitir. Uma cópia concluída no Windows ainda pode estar na fila de envio. Confira a fila e confirme o arquivo no provedor antes de apagar o original.</p></details>
+<details><summary>Como desmontar sem interromper um envio?</summary><p>Espere a fila esvaziar e use o controle da unidade no painel. Se houver um envio em andamento, confira o arquivo indicado no aviso. Se confirmar a interrupção, preserve o cache e remonte com a mesma conta para verificar a recuperação.</p></details>
+<details><summary>Fechar a janela desmonta os discos?</summary><p>O X envia o FraDrive para a bandeja do Windows e mantém as unidades ativas. Use o ícone na bandeja para voltar ao painel. Minimizar mantém a janela na barra de tarefas.</p></details>
+<details><summary>Os arquivos ocupam espaço no PC?</summary><p>O cache local pode guardar arquivos sem criptografia. Confira o espaço livre e os limites de cache no painel. Evite usar uma conta compartilhada do Windows para arquivos confidenciais.</p></details>
+<details><summary>Quais são os requisitos e a licença?</summary><p>A compilação para Windows x64 usa .NET 10 Desktop e WinFsp. Uso pessoal gratuito. O código próprio é reservado. Consulte os termos e as instruções no <a href="https://github.com/Franerd/FraDrive-2.0#readme">README do projeto ↗</a>.</p></details>
+</section></main>
+<footer>FraDrive 2.0 · Projeto independente de uso pessoal <a href="https://github.com/Franerd/FraDrive-2.0/blob/main/LICENSE.md">Licença de uso pessoal</a> <a href="#">Voltar ao topo ↑</a></footer>
+<script>
+const drive = document.querySelector('#one');
+document.querySelector('#toggle').onclick = function () {
+  drive.hidden = !drive.hidden;
+  document.querySelector('output').value = drive.hidden ? 1 : 2;
+  document.querySelector('#status').textContent = 'Simulação • ' + (drive.hidden ? 'Uma unidade' : 'Duas unidades');
+  this.textContent = drive.hidden ? 'Montar O:' : 'Desmontar O:';
+};
+</script></html>
