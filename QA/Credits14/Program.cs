@@ -14,7 +14,9 @@ internal static class Program
         string[] expected = [
             "https://github.com/Franerd/FraDrive-2.0/blob/main/LICENSE",
             "https://github.com/Franerd/FraDrive-2.0/blob/main/SOURCES.md",
-            "https://github.com/winfsp/winfsp"
+            "https://github.com/winfsp/winfsp",
+            "https://fradrive.fracommander.uk/privacidade/",
+            "https://fradrive.fracommander.uk/termos/"
         ];
         if (!links.Select(x => x.NavigateUri.AbsoluteUri).SequenceEqual(expected)
             || links.Any(x => !x.Focusable || !x.IsEnabled || !System.Windows.Input.KeyboardNavigation.GetIsTabStop(x)))

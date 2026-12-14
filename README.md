@@ -1,5 +1,7 @@
 # FraDrive 2.0 para Windows
 
+[Política de Privacidade](https://fradrive.fracommander.uk/privacidade/) · [Termos de Uso](https://fradrive.fracommander.uk/termos/)
+
 Monte suas contas de armazenamento em nuvem como unidades no Explorador de Arquivos.
 
 [Site e download](https://fradrive.fracommander.uk/#instalar) · [Instalação, hashes e recuperação](RECUPERACAO.md) · [Software livre · GPLv3](LICENSE.md)

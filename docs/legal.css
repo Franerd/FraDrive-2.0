@@ -1,0 +1,21 @@
+.legal{max-width:780px;padding:44px 0 18px;overflow-wrap:anywhere}
+.legal h1{font-size:clamp(38px,6vw,64px);margin:12px 0 22px}
+.legal h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.032em;line-height:1.18;margin:0 0 18px}
+.legal section{padding:34px 0;scroll-margin-top:18px}
+.legal p,.legal li{color:#c9d4e8;max-width:none;line-height:1.72;margin:0 0 16px}
+.legal ul,.legal ol{padding-left:1.4em;margin:0}
+.legal li::marker{color:#72deff;font-weight:bold}
+.legal section>:last-child{margin-bottom:0}
+.legal a{font-size:inherit;color:#80e2ff;text-decoration:underline;text-underline-offset:3px}
+.legal a:hover{color:white}
+.legal .lead{font-size:1.16rem;color:#e0eaff}
+.legal .date{color:#9cacc7;font-size:.88rem}
+.legal .index{display:flex;flex-wrap:wrap;gap:8px 18px;margin:25px 0 36px}
+.legal .index a{font-size:.9rem}
+.legal .contact{padding:18px 20px;border-radius:12px;background:#131d36;border-left:3px solid #69dbff}
+.legal code{font-size:.92em}
+.legal .eyebrow{color:#68dbff;font:bold 13px monospace;letter-spacing:2px}
+footer{flex-wrap:wrap;gap:12px 22px}
+footer a{overflow-wrap:anywhere}
+a:focus-visible{outline:3px solid #73e4ff;outline-offset:4px}
+@media(max-width:600px){.legal{padding-top:20px}.legal section{padding:26px 0}footer{padding:32px 0}header .git{font-size:13px}}

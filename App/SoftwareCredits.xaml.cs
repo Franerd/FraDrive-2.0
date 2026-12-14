@@ -12,7 +12,12 @@ public partial class SoftwareCredits : UserControl
     private void Visit(object sender, RequestNavigateEventArgs e)
     {
         e.Handled = true;
-        if (!e.Uri.IsAbsoluteUri || e.Uri.Scheme != Uri.UriSchemeHttps || e.Uri.Host != "github.com")
+        if (!e.Uri.IsAbsoluteUri || e.Uri.AbsoluteUri is not (
+            "https://github.com/Franerd/FraDrive-2.0/blob/main/LICENSE" or
+            "https://github.com/Franerd/FraDrive-2.0/blob/main/SOURCES.md" or
+            "https://github.com/winfsp/winfsp" or
+            "https://fradrive.fracommander.uk/privacidade/" or
+            "https://fradrive.fracommander.uk/termos/"))
             return;
 
         try

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de Privacidade — FraDrive</title>
+<meta name="description" content="Como o FraDrive acessa seus arquivos, onde ficam as credenciais e como retirar permissões.">
+<link rel="canonical" href="https://fradrive.fracommander.uk/privacidade/">
+<link rel="icon" href="/FraDrive.ico">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/FraDrive.ico" alt="">FraDrive <small>2.0</small></a><a class="git" href="/">Voltar ao site</a></header>
+<main class="legal">
+<div class="eyebrow">FRADRIVE PARA WINDOWS</div>
+<h1>Política de Privacidade</h1>
+<p class="lead">Como o FraDrive acessa seus arquivos, onde ficam as credenciais e como retirar permissões.</p>
+<p class="date">Atualização de <time datetime="2026-12-14">14 de dezembro de 2026</time> · Piloto 2.0.0.21</p>
+<nav class="index" aria-label="Nesta página"><a href="#google">Google Drive</a><a href="#armazenamento">Dados locais</a><a href="#remover">Retirar acesso</a><a href="#direitos">Direitos e contato</a></nav>
+<section id="funcionamento"><h2>O que passa pelo seu computador</h2>
+<p>O FraDrive permite acessar o armazenamento que você escolhe pelo Explorador de Arquivos. Não é preciso criar uma conta no FraDrive. O aplicativo e seus componentes locais, como rclone e WinFsp, processam os dados necessários para exibir e operar a unidade. Os arquivos trafegam entre o seu computador e o serviço conectado, sem passar por um servidor de arquivos do FraDrive.</p>
+<p>Para montar a unidade e mostrar pastas, espaço disponível e progresso, o programa pode consultar identificadores da conta, nomes e caminhos, tamanhos, datas, permissões e cotas. Para abrir, copiar ou conferir um arquivo, pode ler seu conteúdo e calcular somas de verificação. No modo de escrita, envia conteúdo e solicita alterações, renomeações e exclusões conforme suas ações e permissões.</p>
+<p>Programas que acessam a unidade pelo Windows, como editores, indexadores e utilitários de backup, também podem ler arquivos e gerar transferências. Escolha um perfil do Windows que só você utilize.</p></section>
+<section id="google"><h2>Google Drive e autorização</h2>
+<p>O piloto usa um cliente OAuth para computador configurado pelo usuário. O login ocorre no navegador do Google. A senha da conta Google não deve ser digitada no FraDrive.</p>
+<ul><li><strong>Somente leitura.</strong> A permissão <code>drive.readonly</code> permite listar, visualizar e baixar todos os arquivos do Drive acessíveis à conta. Escolher uma subpasta limita o que aparece na unidade, sem reduzir a permissão concedida pelo Google.</li>
+<li><strong>Leitura e escrita.</strong> A permissão <code>drive</code> permite gerenciar os arquivos da conta conforme seus direitos. O FraDrive monta a raiz de Meu Drive. As alterações podem atingir arquivos que já estavam na nuvem.</li></ul>
+<p>O aplicativo usa o identificador da conta para conferir a conexão, separar dados locais e tentar retomar a unidade correta. O retorno de autorização chega ao próprio computador em <code>127.0.0.1</code>. O navegador pode então consultar o site e abrir uma página de conclusão. O FraDrive não inclui o código de autorização nem os tokens no endereço dessa página pública.</p>
+<p>O projeto se compromete a usar e transferir informações recebidas das APIs do Google apenas conforme a <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de uso limitado. O FraDrive usa esses dados para as funções de armazenamento escolhidas por você. O projeto não os vende, não os usa para publicidade ou treinamento de modelos de IA e não dá aos mantenedores acesso automático aos seus arquivos.</p></section>
+<section id="provedores"><h2>Outros serviços conectados</h2>
+<ul><li><strong>OneDrive.</strong> A autorização da Microsoft permite leitura ou leitura e escrita, além da renovação de acesso. O motor de montagem usa a sessão durante a conexão.</li>
+<li><strong>MEGA.</strong> O aplicativo e o motor local processam e-mail, senha e, quando solicitado, o código de verificação para autenticar você no serviço.</li>
+<li><strong>TeraBox.</strong> O login por QR usa cookies e uma sessão web. Essa sessão pode ter permissões mais amplas que o modo escolhido na unidade. A integração é experimental.</li>
+<li><strong>WebDAV e S3.</strong> O programa usa o endereço do servidor, usuário e senha ou chaves de acesso. Também pode usar região, bucket e certificado configurados. O servidor indicado recebe as solicitações.</li></ul>
+<p>O provedor ou administrador do servidor aplica suas próprias políticas de acesso, registro e retenção. Dependendo do serviço e da localização dos servidores, o processamento pode ocorrer fora do Brasil.</p></section>
+<section id="armazenamento"><h2>O que fica salvo e por quanto tempo</h2>
+<p>O catálogo de unidades, as preferências e os acessos salvos ficam no perfil do Windows. O FraDrive usa a proteção de dados do Windows (DPAPI) para o catálogo, a cópia importada do cliente Google, as sessões de leitura salvas e as credenciais de reconexão opcional de WebDAV e S3. Isso não protege o JSON original que você baixou nem impede acesso por programas executados com suas permissões.</p>
+<p>Configurações e sessões salvas podem permanecer entre aberturas até serem removidas ou substituídas. Uma sessão pode perder a validade antes de ser excluída. Se você sair com uma unidade Google em escrita montada, o programa pode guardar a renovação no catálogo para tentar remontá-la na próxima abertura. Desmonte antes de sair para evitar essa retomada.</p>
+<p><strong>O cache pode conter dados sem criptografia.</strong> Arquivos temporários e metadados podem ficar no disco conforme a configuração, o uso e o estado dos envios. Dados pendentes podem permanecer além do prazo normal de cache. Não apague o cache para liberar espaço antes de verificar o destino e concluir as transferências.</p></section>
+<section id="remover"><h2>Como retirar o acesso e limpar os dados</h2>
+<ol><li>Conclua os envios, confira os arquivos no provedor e desmonte a unidade. Fechar a janela pode apenas minimizar o programa para a bandeja.</li>
+<li>Para apagar a configuração local, abra a engrenagem da unidade desmontada e escolha <strong>Excluir</strong>. Isso preserva o cache e os arquivos remotos. Para remover também os dados locais gerenciados pelo aplicativo, marque <strong>Fazer desinstalação limpa</strong> ao desinstalar. A limpeza pode ser bloqueada se houver pendências.</li>
+<li>Para revogar a permissão no provedor, use as configurações de segurança da conta. No Google, abra <a href="https://myaccount.google.com/connections" rel="noreferrer">Conexões da Conta Google</a>, confira o nome do projeto e selecione <strong>Remover acesso</strong>. Isso pode afetar outros clientes do mesmo projeto. Em servidores próprios, revogue ou troque as chaves usadas.</li></ol>
+<p>A desinstalação não revoga permissões no provedor. A revogação não apaga cópias locais, backups ou arquivos que você exportou.</p></section>
+<section id="site"><h2>Site, downloads e atendimento</h2>
+<p>O site é hospedado no GitHub Pages. O GitHub registra o endereço IP das visitas para segurança e processa solicitações de download. Consulte a <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement">declaração de privacidade do GitHub</a>. O site do FraDrive não adiciona rastreadores de publicidade. A demonstração da página inicial é local e não conecta sua conta.</p>
+<p>Se enviar um e-mail, o responsável pelo projeto e os serviços de correio processarão seu endereço, a mensagem e eventuais anexos para responder ao pedido. A correspondência será mantida pelo tempo necessário ao atendimento, ao cumprimento de obrigações legais ou ao exercício de direitos. Usamos os dados de contato para atender à sua solicitação e, quando aplicável, cumprir obrigações legais ou exercer direitos. Não envie credenciais ou dados confidenciais. Comentários e contribuições em áreas públicas do GitHub podem ficar visíveis para qualquer pessoa.</p></section>
+<section id="direitos"><h2>Seus direitos e contato</h2>
+<p>Sobre os dados tratados pelo projeto, você pode solicitar confirmação, acesso, correção, informações sobre compartilhamento, portabilidade, anonimização, bloqueio ou eliminação, além de revogar consentimento quando aplicável. Esses direitos seguem as condições da <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">Lei Geral de Proteção de Dados</a>. Podemos pedir o mínimo necessário para confirmar sua identidade. Você também pode recorrer à <a href="https://www.gov.br/anpd/pt-br">ANPD</a>.</p>
+<p>O responsável pelo projeto não tem acesso remoto aos arquivos do seu computador por meio do FraDrive. Para dados mantidos pelo provedor, use os canais do próprio serviço.</p>
+<p class="contact">Responsável pelo projeto · <a href="https://github.com/Franerd">Franerd</a><br>Contato · <a href="mailto:contato@fracommander.uk">contato@fracommander.uk</a><br>Inclua “FraDrive” no assunto. Não envie senhas, chaves ou arquivos pessoais.</p>
+<p>Alterações serão publicadas aqui com nova data. Antes de usar dados do Google para uma finalidade nova, o projeto informará a mudança e pedirá o consentimento necessário.</p></section>
+</main>
+<footer><a href="/">FraDrive</a><a href="/termos/">Termos de Uso</a><a href="https://github.com/winfsp/winfsp">WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos</a><a href="#">Voltar ao topo ↑</a></footer>
+</body></html>

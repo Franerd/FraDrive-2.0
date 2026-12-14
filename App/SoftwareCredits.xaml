@@ -5,5 +5,6 @@
  <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="#BDD0E9" LineHeight="18">
   FraDrive · <Hyperlink Foreground="#73DFFF" Focusable="True" NavigateUri="https://github.com/Franerd/FraDrive-2.0/blob/main/LICENSE" RequestNavigate="Visit">GNU GPLv3</Hyperlink> · <Hyperlink Foreground="#73DFFF" Focusable="True" NavigateUri="https://github.com/Franerd/FraDrive-2.0/blob/main/SOURCES.md" RequestNavigate="Visit">Código-fonte</Hyperlink><LineBreak/>
   <Hyperlink Foreground="#BDD0E9" Focusable="True" NavigateUri="https://github.com/winfsp/winfsp" RequestNavigate="Visit">WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos</Hyperlink>
+  <LineBreak/><Hyperlink Foreground="#73DFFF" Focusable="True" NavigateUri="https://fradrive.fracommander.uk/privacidade/" RequestNavigate="Visit">Privacidade</Hyperlink> · <Hyperlink Foreground="#73DFFF" Focusable="True" NavigateUri="https://fradrive.fracommander.uk/termos/" RequestNavigate="Visit">Termos de Uso</Hyperlink>
  </TextBlock>
 </UserControl>
