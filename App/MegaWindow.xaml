@@ -1,4 +1,4 @@
-<Window x:Class="FraDrive.MegaWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window xmlns:local="clr-namespace:FraDrive" x:Class="FraDrive.MegaWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FraDrive 2.0 • MEGA" Width="475" MaxHeight="720" SizeToContent="Height"
  WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" Background="#101726" FontFamily="Segoe UI" FontSize="15">
  <Window.Resources><ResourceDictionary Source="Prism.xaml"/></Window.Resources><ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -32,5 +32,6 @@
     <Button x:Name="Toggle" Margin="8,0,0,0" Click="Switch" Content="_Montar" IsDefault="True" Background="{StaticResource Prism}" Foreground="White"/>
    </StackPanel>
   </StackPanel>
+  <local:SoftwareCredits Margin="24,0,24,16"/>
  </StackPanel>
 </ScrollViewer></Window>

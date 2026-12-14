@@ -33,4 +33,10 @@ Exemplo para 2.0.0.21, com o Inno Setup e os motores já preparados:
 
 Ajuste o número para a versão escolhida. O instalador gerado localmente não tem promessa de identidade binária com o piloto. Em distribuições, inclua os termos GPLv3, as fontes correspondentes, os avisos e as fontes exigidas pelos componentes externos. Nunca inclua sessões, dados de usuários, credenciais ou chaves de assinatura.
 
+## Verificação dos créditos na versão em desenvolvimento
+
+Após compilar, execute `dotnet run --project QA/Credits14 -c Release`. O ensaio WPF mede o rodapé em quatro larguras e verifica o crédito e os links sem abrir o navegador. O teste e o rodapé foram acrescentados depois da 2.0.0.21.
+
+O piloto foi verificado com [WinFsp 2.2.26323](https://github.com/winfsp/winfsp/releases/tag/v2.2). O instalador aceita o MSI oficial dessa versão se fornecido ao lado do instalador como winfsp.msi. O pacote de pré-lançamento não inclui o driver.
+
 [WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

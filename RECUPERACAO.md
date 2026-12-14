@@ -33,3 +33,5 @@ Get-FileHash .\FraDrive-2.0.0.21-lab.exe -Algorithm SHA256
 Se houver arquivos locais sem confirmação, não apague o cache nem use limpeza. Com o aplicativo encerrado, preserve uma cópia privada de `%LOCALAPPDATA%\FraDrive2` e das sessões existentes em `%LOCALAPPDATA%\FraDrive2Dev\Sessions`. Não compartilhe esses dados. O cache pode conter conteúdo em claro. Sessões protegidas pelo Windows podem depender do perfil original. Uma cópia local não garante recuperação em outro computador.
 
 A limpeza remove dados locais do perfil. Para retirar uma autorização remota, revise também o acesso no provedor.
+
+[WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

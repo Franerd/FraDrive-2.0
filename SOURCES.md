@@ -9,3 +9,5 @@
 - [2.0.0.17](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.17-preview/FraDrive-2.0.0.17-source.zip) · SHA-256 `2cf7639dd24a2f12e4af4b7404e9588842db1b222f77646701a1a9881d7d027c`
 - [2.0.0.16](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.16-preview/FraDrive-2.0.0.16-source.zip) · SHA-256 `a2d33a74b4e887b32c956366978a8178eb28be712567c6021d23e5c4c244c054`
 - [2.0.0.15](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.15-preview/FraDrive-2.0.0.15-source.zip) · SHA-256 `f795b5da6080fe9a59dab01c0ea33aafdb9bc38afbe2559a14c02f9ca25e6f4d`
+
+[WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

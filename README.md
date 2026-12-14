@@ -18,7 +18,7 @@ O FraDrive é software livre sob a [GNU GPL versão 3](LICENSE). Você pode usar
 - [Como compilar e testar](BUILD.md)
 - [Instalador e fontes da 2.0.0.21](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.21-preview)
 
-O código da 2.0.0.21 está na raiz deste repositório. Para versões anteriores, baixe o anexo com sufixo `-source.zip`. Os arquivos automáticos das tags antigas correspondem ao site. Os pacotes Windows originais foram preservados com os mesmos hashes.
+A raiz acompanha o desenvolvimento e já inclui os créditos do WinFsp na interface. Para obter a fonte exata de cada piloto, inclusive a 2.0.0.21, baixe o anexo com sufixo `-source.zip`. Os arquivos automáticos das tags antigas correspondem ao site. Os pacotes Windows originais foram preservados com os mesmos hashes.
 
 Não envie credenciais, sessões, arquivos pessoais ou logs sem revisão nas contribuições.
 

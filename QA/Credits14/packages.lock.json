@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "fradrive": {
+        "type": "Project",
+        "dependencies": {
+          "FraDrive.Core": "[1.0.0, )"
+        }
+      },
+      "fradrive.core": {
+        "type": "Project"
+      }
+    }
+  }
+}

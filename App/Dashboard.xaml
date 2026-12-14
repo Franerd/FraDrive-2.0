@@ -1,4 +1,4 @@
-<Window x:Class="FraDrive.Dashboard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns:local="clr-namespace:FraDrive" x:Class="FraDrive.Dashboard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="FraDrive 2.0" Width="1050" Height="680" MaxHeight="{x:Static SystemParameters.MaximizedPrimaryScreenHeight}" MinWidth="890" MinHeight="540" Background="#090D16"
  FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Foreground="#EDF4FF" WindowStartupLocation="CenterScreen">
  <Window.Resources><ResourceDictionary Source="Prism.xaml"/></Window.Resources>
@@ -139,6 +139,7 @@
      <StackPanel><DockPanel><Button DockPanel.Dock="Right" Content="Limpar" Click="Clear" Padding="8,2" MinHeight="24"/><TextBlock VerticalAlignment="Center" Style="{StaticResource Mono}" Foreground="#E2E8F0">EVENTOS <Run Foreground="#7FCEFF"> / SESSÃO</Run></TextBlock></DockPanel>
       <TextBlock x:Name="Events" FontFamily="Consolas" Foreground="#BACCED" FontSize="12" TextWrapping="Wrap" LineHeight="17" Margin="0,8,0,0"/></StackPanel>
     </Border>
+    <local:SoftwareCredits Margin="4,12,4,8"/>
    </StackPanel>
   </Grid>
  </Grid></ScrollViewer>
