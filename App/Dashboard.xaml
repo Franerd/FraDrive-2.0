@@ -154,7 +154,8 @@
      <ComboBoxItem Content="Somente leitura"/>
      <ComboBoxItem Content="Leitura e escrita"/>
     </ComboBox>
-    <TextBlock x:Name="WriteInfo" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#F89672" FontSize="12">A escrita abrange todo o Meu Drive. Alterações e exclusões afetam arquivos existentes. O cache pode manter cópias locais. Autorize apenas a conta desejada.</TextBlock>
+    <TextBlock x:Name="ReadInfo" Style="{StaticResource Small}">O Google permite ler e baixar todos os arquivos do Drive aos quais você tem acesso. Escolher uma subpasta limita apenas o que aparece nesta unidade. A sessão de leitura fica salva neste perfil do Windows.</TextBlock>
+    <TextBlock x:Name="WriteInfo" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#F89672" FontSize="12">O Google permite gerenciar os arquivos do Drive. Esta unidade abre a raiz de Meu Drive. Alterações e exclusões atingem a nuvem. O cache local pode ficar sem criptografia. Sair com a unidade montada salva o acesso para a próxima abertura.</TextBlock>
     <Grid x:Name="Settings">
        <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -164,6 +165,7 @@
        <StackPanel Grid.Row="1" Grid.Column="2"><Label Content="Memória por arquivo"/><ComboBox AutomationProperties.Name="Memória por arquivo" x:Name="Buffer"/></StackPanel>
       </Grid>
     <DockPanel Margin="0,16,0,14"><Button x:Name="Connect" DockPanel.Dock="Right" Click="Login" Content="_Conectar"/><Button x:Name="Second" DockPanel.Dock="Right" Click="Other" Content="＋ Conta Google" Margin="0,0,8,0"/><TextBlock x:Name="Status" VerticalAlignment="Center" Style="{StaticResource Mono}"/></DockPanel>
+    <TextBlock Style="{StaticResource Small}">Desmontar ou excluir a unidade não revoga a autorização. Antes de remover o acesso, conclua os envios e desmonte as unidades do mesmo projeto. <Hyperlink Click="GoogleConnections" Foreground="#73DFFF">Gerenciar acessos na Conta Google</Hyperlink></TextBlock>
     <TextBlock Text="{Binding Text,ElementName=Hint}" Style="{StaticResource Small}" Margin="0,17"/>
     </StackPanel></ScrollViewer>
    </DockPanel>

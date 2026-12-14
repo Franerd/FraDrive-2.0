@@ -28,7 +28,12 @@ static class LocalSession
     static byte[] Entropy(string client) => SHA256.HashData(Encoding.UTF8.GetBytes("FraDrive.Google.readonly.v1/" + client));
     static string PathFor(string client) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "FraDrive2Dev", "Sessions", Convert.ToHexString(Entropy(client)) + ".dpapi");
-    public static void Save(string client, string refresh)
+    public static void SaveVerified(string client, string refresh, string? expected, string? actual)
+    {
+        FraDrive.Core.DriveConsent.RequireIdentity(expected, actual);
+        Save(client, refresh);
+    }
+    static void Save(string client, string refresh)
     {
         if (string.IsNullOrWhiteSpace(refresh)) throw new InvalidDataException();
         string path = PathFor(client);
@@ -75,7 +80,11 @@ static class LocalSession
         try
         {
             var value = Guid.NewGuid().ToString();
-            Save(id, value);
+            SaveVerified(id, value, "one", "one");
+            try { SaveVerified(id, "rejected", "one", "two"); throw new InvalidDataException(); }
+            catch (UnauthorizedAccessException) { }
+            if (Load(id) != value) throw new InvalidDataException();
+            Console.WriteLine("Wrong account rejected before saving");
             if (Load(id) != value) throw new InvalidDataException();
             var bytes = File.ReadAllBytes(PathFor(id));
             bytes[^1] ^= 1;

@@ -88,8 +88,7 @@ public partial class Dashboard
                     else
                     {
                         using var a=new DriveAccount(client);
-                        await a.Connect(false);
-                        if(a.Identity!=p.GoogleIdentity) throw new UnauthorizedAccessException();
+                        await a.Connect(false,p.GoogleIdentity);
                         var folder=new Folder(p.FolderIds?.LastOrDefault()??"root",p.FolderNames?.LastOrDefault()??"Meu Drive");
                         await m.Start(await a.Credentials(),folder,p.Letter,speeds[p.Bandwidth],buffers[p.Buffer]);
                     }

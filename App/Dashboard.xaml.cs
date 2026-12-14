@@ -70,10 +70,18 @@ public partial class Dashboard : Window
     readonly List<string> notes = new();
     double googleSpeed;
     int googleUploads;
+    void GoogleConnections(object sender, RoutedEventArgs e)
+    {
+        const string url = "https://myaccount.google.com/connections";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        { MessageBox.Show(this, "Abra no navegador " + url); }
+    }
     void GoogleModeChanged(object sender,SelectionChangedEventArgs e)
     {
         if (WriteInfo == null) return;
         var write = GoogleMode.SelectedIndex==1;
+        ReadInfo.Visibility = write ? Visibility.Collapsed : Visibility.Visible;
         WriteInfo.Visibility = write ? Visibility.Visible : Visibility.Collapsed;
         Folders.IsEnabled = !write;
         FolderLabel.Content = write ? "Raiz · Meu Drive" : "Pasta do Google Drive";
@@ -342,7 +350,7 @@ public partial class Dashboard : Window
             var panel = new StackPanel { Margin = new Thickness(22) };
             dialog.Content = panel;
             panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,14),
-                Text = (primary ? "Use sua conta principal. " : "Use a segunda conta no navegador. ") + "Crie um projeto pessoal e um cliente para computador. Ative a API no mesmo projeto e baixe o JSON. Se já tiver o arquivo, vá direto à importação." });
+                Text = (primary ? "Escolha a conta desta unidade. " : "Use a segunda conta no navegador. ") + "Crie um projeto pessoal e um cliente para computador. Ative a API no mesmo projeto e baixe o JSON. Se já tiver o arquivo, vá direto à importação." });
             void Add(string text, System.Action click)
             {
                 var b = new Button { Content = text, Margin = new Thickness(0,3,0,3), Padding = new Thickness(8) };
@@ -438,10 +446,8 @@ public partial class Dashboard : Window
     {
         online = false;
         Hint.Text = login ? "Autorize o acesso de leitura pelo navegador." : "Verificando a sessão protegida…";
-        await account.Connect(login);
+        await account.Connect(login, googleTarget?.Profile.GoogleIdentity);
         if (login) ReturnFromGoogle();
-        if(googleTarget?.Profile.GoogleIdentity is {} expected && expected!=account.Identity)
-            throw new UnauthorizedAccessException();
         if (Application.Current.Windows.OfType<Dashboard>().Any(w => w != this && w.online && w.account.Identity == account.Identity))
         {
             Hint.Text = "Esta conta já está aberta. Escolha outra conta Google.";
@@ -512,7 +518,7 @@ public partial class Dashboard : Window
             if (GoogleMode.SelectedIndex==1)
             {
                 Hint.Text = "Autorize o acesso de leitura e escrita ao Meu Drive.";
-                var identity=await candidate.StartGoogleWrite(account.ClientFile,account.Identity??googleTarget?.Profile.GoogleIdentity,
+                var identity=await candidate.StartGoogleWrite(account.ClientFile,googleTarget?.Profile.GoogleIdentity??account.Identity,
                     letter[0],speeds[Bandwidth.SelectedIndex],buffers[Buffer.SelectedIndex]);
                 ReturnFromGoogle();
                 if(googleTarget is {} writable)writable.Profile=writable.Profile with {GoogleIdentity=identity};
@@ -523,7 +529,7 @@ public partial class Dashboard : Window
         if(googleTarget is {} target)
         {
             target.Profile=target.Profile with { Bandwidth=Bandwidth.SelectedIndex,Buffer=Buffer.SelectedIndex,
-                GoogleIdentity=account.Identity??target.Profile.GoogleIdentity,
+                GoogleIdentity=target.Profile.GoogleIdentity??account.Identity,
                 FolderIds=candidate.Writable?null:path.Select(p=>p.Id).ToArray(),
                 FolderNames=candidate.Writable?null:path.Select(p=>p.Name).ToArray()};
             target.Attached(candidate,letter);

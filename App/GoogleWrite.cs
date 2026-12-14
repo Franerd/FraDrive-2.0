@@ -90,9 +90,7 @@ static class GoogleWrite
         const string api="https://www.googleapis.com/drive/v3/";
         using var about=JsonDocument.Parse(await http.GetByteArrayAsync(api+"about?fields=user(permissionId)"));
         var actual=about.RootElement.GetProperty("user").GetProperty("permissionId").GetString();
-        if(string.IsNullOrWhiteSpace(actual) || identity!=null && identity!=actual)
-            throw new UnauthorizedAccessException();
-        return (actual,new Dictionary<string,string>()
+        return (DriveConsent.RequireIdentity(identity,actual),new Dictionary<string,string>()
         {
             ["client_id"]=id,["client_secret"]=secret,["scope"]="drive",
             ["token"]=JsonSerializer.Serialize(new { access_token=grant.GetProperty("access_token").GetString(),

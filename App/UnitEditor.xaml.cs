@@ -53,7 +53,9 @@ public partial class UnitEditor:Window
     }
     void Remove(object sender,RoutedEventArgs e)
     {
-        if(MessageBox.Show(this,$"Excluir a configuração de {original!.Name}? Os arquivos remotos e o cache local serão preservados. Confira se há envios pendentes antes de continuar.",
+        var extra = original?.Type == "drive"
+            ? "\n\nExcluir a unidade não revoga o acesso no Google. Para revogá-lo, abra as conexões da Conta Google e confira o projeto. A remoção pode afetar outras unidades do mesmo projeto." : "";
+        if(MessageBox.Show(this,$"Excluir a configuração de {original!.Name}? Os arquivos remotos e o cache local serão preservados. Confira se há envios pendentes antes de continuar."+extra,
             "Excluir unidade",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes) DialogResult=true;
     }
 }

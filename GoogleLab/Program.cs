@@ -59,7 +59,15 @@ try
         Console.WriteLine("Loopback OK: valid accepted, invalid rejected");
         return 0;
     }
-    bool remember = args is [_, "--remember"];
+    bool bound = args is [_, "--remember-bound"];
+    string? expected = null;
+    if (bound)
+    {
+        if (!Console.IsInputRedirected) return 2;
+        expected = await Console.In.ReadToEndAsync(timeout.Token);
+        if (string.IsNullOrWhiteSpace(expected)) return 2;
+    }
+    bool remember = bound || args is [_, "--remember"];
     bool preflight = args is [_, "--preflight"];
     bool resume = preflight || args is [_, "--resume"];
     bool revoke = args is [_, "--revoke-test"];
@@ -83,7 +91,7 @@ try
     query["client_id"] = id;
     query["redirect_uri"] = redirect;
     query["response_type"] = "code";
-    query["scope"] = shell || write ? DriveConsent.Scope + ".file" : mount || inventory ? DriveConsent.Scope + ".readonly" : DriveConsent.Scope;
+    query["scope"] = shell || write ? DriveConsent.Scope + ".file" : mount || inventory ? DriveConsent.ReadScope : DriveConsent.Scope;
     query["state"] = state;
     query["code_challenge"] = DriveConsent.Challenge(verifier);
     query["code_challenge_method"] = "S256";
@@ -129,9 +137,15 @@ try
         renewed.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await renewed.Content.ReadAsByteArrayAsync());
         var fresh = json.RootElement;
-        if (fresh.GetProperty("scope").GetString() != DriveConsent.Scope + ".readonly") return 4;
+        if (fresh.GetProperty("scope").GetString() != DriveConsent.ReadScope) return 4;
         http.DefaultRequestHeaders.Authorization = new("Bearer", fresh.GetProperty("access_token").GetString());
-        if (remember) LocalSession.Save(id, refresh);
+        if (remember)
+        {
+            using var about = JsonDocument.Parse(await http.GetByteArrayAsync(
+                "https://www.googleapis.com/drive/v3/about?fields=user(permissionId)", timeout.Token));
+            var actual = about.RootElement.GetProperty("user").GetProperty("permissionId").GetString();
+            LocalSession.SaveVerified(id, refresh, expected, actual);
+        }
         Console.WriteLine("readonly refresh OK");
         if (remember) return 0;
         return await ReadMount.Run(http, fresh, id, secret, refresh, preflight);

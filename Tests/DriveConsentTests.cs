@@ -16,6 +16,20 @@ public class DriveConsentTests
         Assert.False(DriveConsent.Full("x"+DriveConsent.Scope));
     }
 
+    [Theory]
+    [InlineData(null, "first", true)]
+    [InlineData("one", "one", true)]
+    [InlineData("one", "two", false)]
+    [InlineData("one", "ONE", false)]
+    [InlineData(null, null, false)]
+    [InlineData("one", " ", false)]
+    [InlineData("", "two", false)]
+    public void ValidateAccountBeforeSaving(string? expected, string? actual, bool accept)
+    {
+        if (accept) Assert.Equal(actual, DriveConsent.RequireIdentity(expected,actual));
+        else Assert.Throws<UnauthorizedAccessException>(() => DriveConsent.RequireIdentity(expected,actual));
+    }
+
     [Fact]
     public void VerifyCallback()
     {

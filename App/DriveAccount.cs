@@ -23,23 +23,30 @@ sealed class DriveAccount : IDisposable
     Grant? current;
     public string? Identity { get; private set; }
     public long Used, Limit;
-    public async Task Connect(bool interactive)
+    public async Task Connect(bool interactive, string? expected = null)
     {
         if (!File.Exists(ClientFile)) throw new FileNotFoundException();
+        Identity = null;
+        current = null;
         if (interactive)
         {
             var start = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
             start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "GoogleLab.dll"));
             start.ArgumentList.Add(ClientFile);
-            start.ArgumentList.Add("--remember");
+            start.RedirectStandardInput = expected != null;
+            start.ArgumentList.Add(expected == null ? "--remember" : "--remember-bound");
             using var p = Process.Start(start)!;
+            if (expected != null)
+            {
+                await p.StandardInput.WriteAsync(expected);
+                p.StandardInput.Close();
+            }
             await p.WaitForExitAsync();
             if (p.ExitCode != 0) throw new UnauthorizedAccessException();
         }
-        current = null;
         await Credentials();
         using var about = JsonDocument.Parse(await api.GetByteArrayAsync("https://www.googleapis.com/drive/v3/about?fields=storageQuota,user(permissionId)"));
-        Identity = about.RootElement.GetProperty("user").GetProperty("permissionId").GetString() ?? throw new InvalidDataException();
+        Identity = Core.DriveConsent.RequireIdentity(expected, about.RootElement.GetProperty("user").GetProperty("permissionId").GetString());
         var quota = about.RootElement.GetProperty("storageQuota");
         Used = quota.TryGetProperty("usage", out var u) ? long.Parse(u.GetString()!) : 0;
         Limit = quota.TryGetProperty("limit", out var l) ? long.Parse(l.GetString()!) : 0;
@@ -64,7 +71,7 @@ sealed class DriveAccount : IDisposable
         response.EnsureSuccessStatusCode();
         using var result = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync());
         var json = result.RootElement;
-        if (json.GetProperty("scope").GetString() != Core.DriveConsent.Scope + ".readonly") throw new UnauthorizedAccessException();
+        if (json.GetProperty("scope").GetString() != Core.DriveConsent.ReadScope) throw new UnauthorizedAccessException();
         string token = json.GetProperty("access_token").GetString()!;
         api.DefaultRequestHeaders.Authorization = new("Bearer", token);
         return current = new(id, secret, token, refresh, DateTime.UtcNow.AddSeconds(json.GetProperty("expires_in").GetInt32()));
