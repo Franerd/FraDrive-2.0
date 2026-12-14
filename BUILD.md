@@ -22,7 +22,7 @@ Execute em uma pasta de trabalho nova. Prepare os quatro motores externos nas ve
 
 - rclone.exe vem do [rclone v1.76.1](https://github.com/rclone/rclone/tree/v1.76.1). O motor oficial usa cloudsoda/sddl sob LGPLv3 e componentes HashiCorp sob MPL 2.0. O ZIP Windows traz as fontes desses módulos em Fontes/ e os textos de licença em Avisos/.
 - Para fdnames.exe, em um clone limpo do rclone na revisão indicada, execute `.\GoogleLab\Engine\Build.ps1 -Source C:\Lab\rclone` com Go 1.26.0. O script aplica names.patch.
-- Para os conectores TeraBox, consulte a [revisão do projeto comunitário](https://github.com/mill-master/rclone-terabox/tree/38482fe6bdabae350c627a43d3a4f57691bfb725). A reprodução exata dos dois binários externos ainda está em revisão.
+- Para os conectores TeraBox, consulte a [revisão do projeto comunitário](https://github.com/mill-master/rclone-terabox/tree/38482fe6bdabae350c627a43d3a4f57691bfb725). Consulte as [instruções de recompilação e os avisos](Avisos14/README.md). As variantes portáteis de desenvolvimento têm hashes diferentes dos binários históricos.
 
 Exemplo para 2.0.0.21, com o Inno Setup e os motores já preparados:
 

@@ -2,6 +2,8 @@
 
 [Como compilar](BUILD.md) · [Licença](LICENSE.md)
 
+[Complemento da 2.0.0.21](Avisos14/README.md) · Recompilação do rclone com sddl, variantes do TeraBox e avisos adicionais.
+
 - [2.0.0.21](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.21-preview/FraDrive-2.0.0.21-source.zip) · SHA-256 `5608f760fb4ee64b493a0d22010822a0a1303d5ed5f4ead60d0ef8102677455f`
 - [2.0.0.20](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.20-preview/FraDrive-2.0.0.20-source.zip) · SHA-256 `d5eea3b5569e7d5964d09feca2f25bc95fa369c8605ab17844120e9496a84ce9`
 - [2.0.0.19](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.19-preview/FraDrive-2.0.0.19-source.zip) · SHA-256 `8014368397fd1966bb299fca4f85bc0e13a76f17f48f3cc44d63e95a3ad98db0`
