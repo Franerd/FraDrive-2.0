@@ -14,6 +14,9 @@ public static class MegaSettings
             throw new IOException();
     }
 
+    public static bool MatchesProfile(string? saved, string email) =>
+        string.IsNullOrWhiteSpace(saved) || saved.Trim().ToLowerInvariant() == email.Trim().ToLowerInvariant();
+
     public static string CacheFor(string email)
     {
         var key = System.Security.Cryptography.SHA256.HashData(

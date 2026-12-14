@@ -3,6 +3,19 @@ using Xunit;
 
 public class MegaTests
 {
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData(" User@example.org ", true)]
+    [InlineData("other@example.org", false)]
+    public void AccountBindingMatchesCache(string? saved, bool allowed)
+    {
+        const string email="user@example.org";
+        Assert.Equal(allowed, MegaSettings.MatchesProfile(saved,email));
+        if (!string.IsNullOrWhiteSpace(saved))
+            Assert.Equal(allowed, MegaSettings.CacheFor(saved)==MegaSettings.CacheFor(email));
+    }
+
     [Fact]
     public void ExplicitWriteUsesCacheAndNetwork()
     {

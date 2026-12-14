@@ -48,7 +48,12 @@ public partial class MegaWindow : Window
     internal MegaWindow(ProviderCard target):this()
     {
         card=target;Owner=target.Host;Title=target.Profile.Name;
-        Email.Text=target.Profile.User;Mode.SelectedIndex=target.Profile.Write?1:0;
+        Email.Text=target.Profile.User;
+        Email.IsReadOnly=!string.IsNullOrWhiteSpace(target.Profile.User);
+        Hint.Text=Email.IsReadOnly
+            ? "E-mail vinculado a esta unidade. Para usar outra conta, adicione outra unidade MEGA."
+            : "A primeira montagem salva o e-mail no perfil protegido do Windows. O rclone usa a senha e o código apenas nesta sessão.";
+        Mode.SelectedIndex=target.Profile.Write?1:0;
         Letters();
     }
     public MegaWindow()
@@ -127,11 +132,17 @@ public partial class MegaWindow : Window
                 Hint.Text = "Unidade desmontada. A sessão local terminou.";
                 return;
             }
+            var email = Email.Text.Trim();
+            if (!Core.MegaSettings.MatchesProfile(card?.Profile.User,email))
+            {
+                Hint.Text = "E-mail diferente do perfil. Adicione outra unidade MEGA.";
+                return;
+            }
             Hint.Text = "Conectando ao MEGA…";
             var candidate = new MountEngine();
             try
             {
-                var login = candidate.StartMega(Email.Text.Trim(), Password.Password, Otp.Password, letter[0], Mode.SelectedIndex == 1);
+                var login = candidate.StartMega(email, Password.Password, Otp.Password, letter[0], Mode.SelectedIndex == 1);
                 Password.Clear();
                 Otp.Clear();
                 await login;
@@ -139,7 +150,7 @@ public partial class MegaWindow : Window
             catch { candidate.Dispose(); throw; }
             if(card!=null)
             {
-                card.Profile=card.Profile with {User=Email.Text.Trim()};
+                card.Profile=card.Profile with {User=email};
                 card.Attached(candidate,letter);busy=false;DialogResult=true;return;
             }
             engine = candidate;

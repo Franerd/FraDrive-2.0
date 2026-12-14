@@ -18,7 +18,7 @@
       <ComboBoxItem Content="Somente leitura"/>
       <ComboBoxItem Content="Leitura e escrita"/>
     </ComboBox>
-    <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,9,0,0">Em modo de escrita, alterações e exclusões afetam sua conta MEGA. Arquivos gravados podem ficar no cache deste perfil do Windows.</TextBlock>
+    <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,9,0,0">O modo somente leitura limita a unidade. Em escrita, alterações e exclusões afetam a nuvem. O cache pode guardar cópias sem criptografia adicional.</TextBlock>
     <Label Target="{Binding ElementName=Email}">_E-mail</Label>
     <TextBox AutomationProperties.Name="E-mail" x:Name="Email" Padding="6" MaxLength="254"/>
     <Label Target="{Binding ElementName=Password}">_Senha</Label>
