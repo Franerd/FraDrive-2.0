@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+*.user
+*.log
+*.conf
+.env
+*.pfx
+TestResults/
+client_secret*.json
+credentials.json
+token.json
+*.oauth.json

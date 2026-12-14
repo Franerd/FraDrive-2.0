@@ -1,0 +1,36 @@
+# Compilar o FraDrive 2.0 no Windows x64
+
+Use o arquivo FraDrive-2.0.0.N-source.zip da [versão desejada](https://github.com/Franerd/FraDrive-2.0/releases). Cada arquivo contém as fontes selecionadas da tag original do piloto, o inventário daquela versão e os termos atuais. As tags antigas da distribuição pública foram criadas para o site. Prefira o anexo com sufixo -source.zip aos arquivos automáticos dessas tags.
+
+## Aplicativo e testes
+
+Instale o SDK .NET indicado em global.json, o WinFsp x64 com winfsp-msil.dll para o laboratório e o Go indicado em Updater/go.mod. No PowerShell, na raiz das fontes, execute:
+
+```powershell
+.\verify.ps1
+Push-Location Updater
+go test ./...
+go build -ldflags '-s -w' -o ..\FraDriveUpdate.exe .
+Pop-Location
+```
+
+O script restaura dependências em modo bloqueado, compila em Release e executa os testes .NET. O teste Go do pacote Windows requer FD_TEST_PACKAGE apontando para a pasta de preparação App10b com os motores compactados. Para compilar só a interface, use `dotnet build App/FraDrive.csproj -c Release`.
+
+## Motores e instalação
+
+Execute em uma pasta de trabalho nova. Prepare os quatro motores externos nas versões usadas pelo piloto. Confira os hashes em App/StageLab.ps1 e Installer/Pack.ps1.
+
+- rclone.exe vem do [rclone v1.76.1](https://github.com/rclone/rclone/tree/v1.76.1). O motor oficial usa cloudsoda/sddl sob LGPLv3 e componentes HashiCorp sob MPL 2.0. O ZIP Windows traz as fontes desses módulos em Fontes/ e os textos de licença em Avisos/.
+- Para fdnames.exe, em um clone limpo do rclone na revisão indicada, execute `.\GoogleLab\Engine\Build.ps1 -Source C:\Lab\rclone` com Go 1.26.0. O script aplica names.patch.
+- Para os conectores TeraBox, consulte a [revisão do projeto comunitário](https://github.com/mill-master/rclone-terabox/tree/38482fe6bdabae350c627a43d3a4f57691bfb725). A reprodução exata dos dois binários externos ainda está em revisão.
+
+Exemplo para 2.0.0.21, com o Inno Setup e os motores já preparados:
+
+```powershell
+.\App\StageLab.ps1 -Engine C:\Lab\fdnames.exe -OfficialEngine C:\Lab\rclone.exe -TeraEngine C:\Lab\tera.exe -TeraWriteEngine C:\Lab\TeraMotor.exe -Destination C:\Lab\Stage
+.\Installer\Build.ps1 -Stage C:\Lab\Stage -Compiler "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" -Destination C:\Lab\Setup -Version 2.0.0.21
+```
+
+Ajuste o número para a versão escolhida. O instalador gerado localmente não tem promessa de identidade binária com o piloto. Em distribuições, inclua os termos GPLv3, as fontes correspondentes, os avisos e as fontes exigidas pelos componentes externos. Nunca inclua sessões, dados de usuários, credenciais ou chaves de assinatura.
+
+[WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

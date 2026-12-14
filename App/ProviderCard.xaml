@@ -1,0 +1,33 @@
+<UserControl x:Class="FraDrive.ProviderCard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Foreground="#EDF4FF">
+ <UserControl.Resources><ResourceDictionary Source="Prism.xaml"/></UserControl.Resources>
+ <Border x:Name="Frame" Style="{StaticResource DriveTile}" Margin="4" Padding="10">
+ <Grid x:Name="ProviderLayout">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <DockPanel VerticalAlignment="Center">
+  <Button x:Name="ProviderSwitch" DockPanel.Dock="Right" Click="Toggle" Style="{StaticResource Switch}" AutomationProperties.Name="Alternar Unidade" VerticalAlignment="Center"/>
+  <Border Background="#123148" Width="38" Height="38" CornerRadius="9" Margin="0,0,9,0" BorderBrush="#1A5673" BorderThickness="1">
+   <StackPanel VerticalAlignment="Center"><TextBlock x:Name="ProviderLetter" Foreground="#19C6F7" FontSize="17" FontFamily="Consolas" FontWeight="Bold" HorizontalAlignment="Center"/>
+    <TextBlock FontFamily="Consolas" FontSize="9" HorizontalAlignment="Center" Foreground="#19C6F7">VFS</TextBlock></StackPanel>
+  </Border>
+  <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+   <WrapPanel><TextBlock x:Name="ProviderTitle" MaxWidth="188" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold" Text="Provider Drive"/>
+    <Border CornerRadius="4" Background="#123148" Padding="5,2" Margin="6,0,0,0"><TextBlock FontFamily="Consolas" FontSize="11" Foreground="#19C6F7" x:Name="Category">NUVEM</TextBlock></Border></WrapPanel>
+   <TextBlock x:Name="Location" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="#B0C2DE" FontFamily="Consolas" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+  </StackPanel>
+ </DockPanel>
+ <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,22,0,0"><DockPanel Margin="0,0,0,4">
+  <TextBlock DockPanel.Dock="Right" x:Name="ProviderPercent" Style="{StaticResource Mono}" Foreground="#19C6F7"/>
+  <TextBlock x:Name="Quota" FontSize="12" Foreground="#C8D8F0" TextTrimming="CharacterEllipsis">Capacidade · —</TextBlock>
+ </DockPanel>
+ <ProgressBar x:Name="Usage" Height="5" BorderThickness="0" Background="#283953" Foreground="{StaticResource Prism}"/></StackPanel>
+ <Border Grid.Row="2" VerticalAlignment="Center" Margin="0,20,0,0" BorderBrush="#263853" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+ <DockPanel>
+  <Button DockPanel.Dock="Right" x:Name="ProviderGear" ToolTip="Configurar Provider Drive" AutomationProperties.Name="Configurar Provider Drive" Click="EditUnit" Padding="7,3" FontFamily="Segoe MDL2 Assets" Content="&#xE713;" MinHeight="26"/>
+  <Button DockPanel.Dock="Right" x:Name="OpenButton" Margin="0,0,7,0" Padding="8,3" MinHeight="26" Click="OpenFolder" Content="Abrir"/>
+  <Button DockPanel.Dock="Right" x:Name="ZipButton" Margin="0,0,6,0" Padding="7,3" MinHeight="26" Click="SendZip" Visibility="Collapsed" ToolTip="Enviar sem copiar o ZIP para o cache de C:" Content="Enviar ZIP"/>
+  <TextBlock ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis" x:Name="ProviderState" VerticalAlignment="Center" Style="{StaticResource Mono}" FontSize="12"/>
+ </DockPanel></Border>
+ </Grid>
+</Border>
+</UserControl>

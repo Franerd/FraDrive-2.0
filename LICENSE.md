@@ -1,13 +1,15 @@
-# FraDrive 2.0 · Licença de uso pessoal
+# FraDrive 2.0 · Software livre
 
-Vigente a partir de 14 de dezembro de 2026 para as versões 2.0.0.15 a 2.0.0.21 do piloto e para as versões posteriores que adotarem estes termos.
+Copyright (C) 2026 Franerd e colaboradores do FraDrive
 
-O titular dos direitos do FraDrive permite que pessoas físicas baixem, instalem e usem gratuitamente o aplicativo nos seus dispositivos Windows para fins pessoais e não comerciais. A autorização é não exclusiva e inclui manter uma cópia de segurança do instalador. Você pode compartilhar o link oficial de download.
+SPDX-License-Identifier: GPL-3.0-only
 
-O titular reserva os demais direitos sobre o código, a interface e os materiais originais do FraDrive. Esta licença não concede autorização para redistribuir o aplicativo, vendê-lo, sublicenciá-lo, incorporá-lo em outro produto ou explorá-lo comercialmente. Esses usos exigem autorização específica. A licença de uso do aplicativo não concede uma licença de reutilização do código-fonte próprio.
+A partir de 14 de dezembro de 2026, o titular licencia o código próprio e os materiais originais do FraDrive 2.0 sob a [GNU General Public License, versão 3](LICENSE). Isso inclui as versões 2.0.0.15 a 2.0.0.21 do piloto e substitui a limitação anterior a uso pessoal.
 
-Os componentes, adaptações e materiais de terceiros permanecem sob suas respectivas licenças. Consulte os diretórios Avisos e Fontes do pacote, o arquivo LICENSE-rclone.txt e os avisos dos fornecedores. Estas condições não restringem direitos concedidos por essas licenças, pelos termos das plataformas aplicáveis ou pela legislação que não possam ser afastados.
+Você pode usar o programa para qualquer finalidade, inclusive comercial, estudar o código, modificá-lo e compartilhar cópias. Ao distribuir o programa ou uma versão derivada, preserve os avisos, indique as alterações e respectivas datas, mantenha a GPLv3 e forneça o código-fonte correspondente conforme a licença. Modificações mantidas em uso privado não precisam ser publicadas.
 
-As versões de pré-lançamento são experimentais. Mantenha cópias independentes e confira o destino antes de remover originais. No modo de escrita, alterações e exclusões podem atingir diretamente arquivos existentes na nuvem. Os serviços conectados seguem os termos de cada provedor.
+O programa é fornecido sem garantia, nos limites da lei aplicável. Consulte o texto integral em [LICENSE](LICENSE).
 
-Para solicitar outra modalidade de uso, contate o responsável pelo perfil [Franerd](https://github.com/Franerd).
+Os componentes de terceiros preservam suas licenças. A adaptação do rclone em GoogleLab/Engine mantém a [licença MIT do motor](GoogleLab/Engine/LICENSE-rclone.txt). Consulte também Avisos/ e Fontes/ no ZIP Windows e [BUILD.md](BUILD.md). Os serviços de nuvem têm termos próprios.
+
+[WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

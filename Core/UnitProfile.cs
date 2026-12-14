@@ -1,0 +1,40 @@
+namespace FraDrive.Core;
+
+public sealed record UnitProfile(string Id,string Type,string Name,char Letter,bool Write=false,
+    string Address="",string User="",string Bucket="",string Region="",string Certificate="",bool ReadCache=false,
+    int Bandwidth=0,int Buffer=3,string[]? FolderIds=null,string[]? FolderNames=null,int AccessVersion=0,string? GoogleIdentity=null)
+{
+    public bool ResumeOnOpen { get; init; }
+    public string? ResumeGoogle { get; init; }
+
+    public UnitProfile RememberMount(bool mounted,string? refresh) => this with {
+        ResumeOnOpen=mounted,
+        ResumeGoogle=mounted && Type=="drive" && Write && GoogleIdentity!=null ? refresh : null
+    };
+    public UnitProfile ClearMount()=>RememberMount(false,null);
+
+    // Older builds wrote only to a private folder. Never widen a saved grant.
+    public UnitProfile UpgradeAccess()=>AccessVersion!=0?this:this with {
+        AccessVersion=1,Write=Write && Type is not ("drive" or "terabox") };
+    public static readonly StorageProvider[] Providers = [
+        new("Google Drive","drive",'G',"Google Drive"),new("MEGA","mega",'M',"MEGA"),
+        ..StorageProvider.Additional];
+    public StorageProvider Provider() => Providers.Single(s=>s.Type==Type);
+    public static void Validate(IEnumerable<UnitProfile> units)
+    {
+        var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var letters=new HashSet<char>();
+        foreach(var u in units)
+        {
+            if(u is null || !Providers.Any(s=>s.Type==u.Type) ||
+               !(Guid.TryParseExact(u.Id,"N",out _) || u.Type=="drive" && u.Id is "primary" or "secondary" ||
+                 u.Type is "webdav" or "s3" && u.Id==u.Type) ||
+               !ids.Add(u.Id) || string.IsNullOrWhiteSpace(u.Name) || u.Name.Length>48 ||
+               u.Name.Any(char.IsControl) || !names.Add(u.Name.Trim()) ||
+               u.Letter is < 'D' or > 'Z' || !letters.Add(u.Letter) ||
+               u.Bandwidth is <0 or >7 || u.Buffer is <0 or >6)
+                throw new InvalidDataException("Confira o nome e escolha uma letra diferente para cada unidade.");
+        }
+    }
+}

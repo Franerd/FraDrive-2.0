@@ -1,0 +1,34 @@
+<Window x:Class="FraDrive.ProviderWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="485" SizeToContent="Height" MaxHeight="760" WindowStartupLocation="CenterOwner" Background="#101726" Foreground="#E3EEFF" FontSize="14" ResizeMode="CanMinimize">
+ <Window.Resources><ResourceDictionary Source="Prism.xaml"/></Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24">
+  <TextBlock x:Name="Heading" FontSize="24" FontWeight="Bold"/>
+  <TextBlock Style="{StaticResource Mono}" Margin="0,5,0,14">UNIDADE DE REDE</TextBlock>
+  <TextBlock Style="{StaticResource Small}" x:Name="Notice"/>
+  <StackPanel x:Name="Inputs">
+   <StackPanel x:Name="Modes">
+    <Label Content="Modo de montagem"/>
+    <ComboBox AutomationProperties.Name="Modo de montagem" x:Name="Mode" SelectedIndex="0" SelectionChanged="ModeChanged">
+     <ComboBoxItem Content="Somente leitura"/>
+     <ComboBoxItem Content="Leitura e escrita"/>
+    </ComboBox>
+   </StackPanel>
+   <Label Content="Letra da unidade"/><ComboBox AutomationProperties.Name="Letra da unidade" x:Name="Letter"/>
+   <StackPanel x:Name="NetworkFields">
+    <CheckBox x:Name="ReadCache" Visibility="Collapsed" Foreground="White" Margin="0,6" Content="Acelerar releituras com cópias locais sem criptografia" ToolTip="WebDAV em leitura e escrita. Meta de 1 GiB se não houver limite definido. Limpeza conforme as preferências de cache."/>
+    <CheckBox x:Name="Remember" Foreground="White" Margin="0,6" Content="Reconectar ao entrar no Windows (salva acesso protegido)"/>
+    <Label Content="Endereço HTTPS"/><TextBox AutomationProperties.Name="Endereço HTTPS" x:Name="Address"/>
+    <StackPanel x:Name="BucketFields">
+     <Label Content="Bucket"/><TextBox AutomationProperties.Name="Bucket" x:Name="Bucket"/>
+     <Label Content="Região"/><TextBox AutomationProperties.Name="Região" x:Name="Region" Text="us-east-1"/>
+    </StackPanel>
+    <Label x:Name="UserLabel" Content="Usuário"/><TextBox AutomationProperties.Name="Usuário ou chave" x:Name="User"/>
+    <Label x:Name="PasswordLabel" Content="Senha"/><PasswordBox AutomationProperties.Name="Senha ou segredo" x:Name="Secret"/>
+    <Label Content="Certificado CA em PEM (opcional)"/><TextBox AutomationProperties.Name="Certificado CA" x:Name="Certificate" ToolTip="Caminho completo do certificado da autoridade privada"/>
+   </StackPanel>
+  </StackPanel>
+  <Image x:Name="Qr" Visibility="Collapsed" Height="256" Width="256" Margin="0,12,0,0"/>
+  <TextBlock x:Name="Note" Style="{StaticResource Small}" Margin="0,16" AutomationProperties.LiveSetting="Polite"/>
+  <DockPanel><Button DockPanel.Dock="Right" x:Name="Start" Content="Montar" Background="{StaticResource Prism}" Foreground="White" Click="Run" IsDefault="True"/>
+   <Button x:Name="Cancel" Click="Dismiss" Content="Fechar" HorizontalAlignment="Left"/></DockPanel>
+ </StackPanel></ScrollViewer>
+</Window>

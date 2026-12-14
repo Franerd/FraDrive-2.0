@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Core/" />
+  <Project Path="App/FraDrive.csproj" />
+  <Project Path="Core/FraDrive.Core.csproj" />
+  <Project Path="DavLab/DavLab.csproj" />
+  <Project Path="GoogleLab/GoogleLab.csproj" />
+  <Project Path="Lab/FraDrive.Lab.csproj" />
+  <Project Path="Tests/FraDrive.Tests.csproj" />
+</Solution>
