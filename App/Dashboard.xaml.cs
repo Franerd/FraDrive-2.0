@@ -350,7 +350,7 @@ public partial class Dashboard : Window
             var panel = new StackPanel { Margin = new Thickness(22) };
             dialog.Content = panel;
             panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,14),
-                Text = (primary ? "Escolha a conta desta unidade. " : "Use a segunda conta no navegador. ") + "Crie um projeto pessoal e um cliente para computador. Ative a API no mesmo projeto e baixe o JSON. Se já tiver o arquivo, vá direto à importação." });
+                Text = (primary ? "Escolha a conta desta unidade. " : "Use a segunda conta no navegador. ") + "No modo Pessoal, só a conta que criou o projeto pode entrar. Ative a API Drive e importe o JSON do cliente para computador dessa conta." });
             void Add(string text, System.Action click)
             {
                 var b = new Button { Content = text, Margin = new Thickness(0,3,0,3), Padding = new Thickness(8) };
