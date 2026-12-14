@@ -33,7 +33,7 @@ sealed partial class MountEngine
         return hidden;
     }
 
-    static async Task VerifyEndpoint(ProcessStartInfo mount, CancellationToken ct)
+    static async Task VerifyEndpoint(ProcessStartInfo mount, string provider, CancellationToken ct)
     {
         var probe = new ProcessStartInfo(mount.FileName)
         {
@@ -59,11 +59,7 @@ sealed partial class MountEngine
             await process.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(35));
             await Task.WhenAll(output,error);
             if (process.ExitCode != 0)
-            {
-                if (System.Text.RegularExpressions.Regex.IsMatch(await error, @"\b(401|403|AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch)\b"))
-                    throw new UnauthorizedAccessException();
-                throw new System.Net.Http.HttpRequestException();
-            }
+                throw StorageProvider.ProbeFailure(provider,process.ExitCode,await error);
         }
         finally { if (!process.HasExited) process.Kill(); }
     }
@@ -133,7 +129,7 @@ sealed partial class MountEngine
             if (spec.EndpointRequired && !(write && spec.Type == "webdav"))
             {
                 status("Conferindo HTTPS e acesso à pasta…");
-                await VerifyEndpoint(cfg,ct);
+                await VerifyEndpoint(cfg,spec.Type,ct);
             }
             ct.ThrowIfCancellationRequested();
             if (Environment.GetLogicalDrives().Contains(Root)) throw new IOException();

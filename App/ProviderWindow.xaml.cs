@@ -116,6 +116,8 @@ public partial class ProviderWindow : Window
             {
                 OperationCanceledException when cancel.IsCancellationRequested => "Operação cancelada.",
                 ArgumentException ex when ex.GetType() == typeof(ArgumentException) && spec.EndpointRequired => "Verifique o endereço HTTPS, os campos de acesso, o bucket e o certificado.",
+                MissingBucketException when spec.Type=="s3" => "Bucket não encontrado. Confira o nome, o endereço e a região. O FraDrive não cria o bucket.",
+                UnauthorizedAccessException when spec.Type=="s3" => "Acesso S3 recusado. Confira as chaves, a região e a permissão de listar o bucket.",
                 FileNotFoundException or InvalidDataException => "Confira a instalação do conector ou a resposta do serviço.",
                 UnknownTeraAccountException => "O TeraBox não confirmou a identidade da conta. A unidade não foi montada.",
                 TeraMismatchException => "Esta unidade pertence a outra conta TeraBox. Use a conta original ou adicione outra unidade.",

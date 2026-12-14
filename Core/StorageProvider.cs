@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace FraDrive.Core;
 
+public sealed class MissingBucketException : Exception { }
+
 public sealed record StorageProvider(string Name, string Type, char Letter, string Caption)
 {
     public static readonly StorageProvider[] Additional =
@@ -19,6 +21,15 @@ public sealed record StorageProvider(string Name, string Type, char Letter, stri
             uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.Host.Length == 0)
             throw new ArgumentException("Informe um endereço HTTPS sem credenciais, parâmetros ou fragmentos.");
         return uri.AbsoluteUri;
+    }
+
+    public static Exception ProbeFailure(string provider, int exitCode, string error)
+    {
+        if (Regex.IsMatch(error,@"\b(401|403|AccessDenied|InvalidAccessKeyId|SignatureDoesNotMatch)\b"))
+            return new UnauthorizedAccessException();
+        if (provider=="s3" && (exitCode==3 || error.Contains("NoSuchBucket",StringComparison.Ordinal)))
+            return new MissingBucketException();
+        return new System.Net.Http.HttpRequestException();
     }
 
     public string[] Mount(char letter, string bucket)

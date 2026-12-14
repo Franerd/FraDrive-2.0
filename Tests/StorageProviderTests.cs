@@ -35,6 +35,27 @@ public class StorageProviderTests
     public void RejectInvalidBucket(string name) =>
         Assert.Throws<ArgumentException>(()=>StorageProvider.Additional.Single(x=>x.Type=="s3").Mount('S',name));
 
+    [Theory]
+    [InlineData(3,"directory not found")]
+    [InlineData(1,"NoSuchBucket")]
+    public void MissingBucketNeedsReview(int code,string error)
+    {
+        var result=StorageProvider.ProbeFailure("s3",code,error);
+        Assert.IsType<MissingBucketException>(result);
+        Assert.False(StartupPolicy.Retry(result));
+    }
+
+    [Theory]
+    [InlineData("403 AccessDenied")]
+    [InlineData("SignatureDoesNotMatch")]
+    [InlineData("InvalidAccessKeyId")]
+    public void DenialTakesPriorityOverMissingBucket(string error) =>
+        Assert.IsType<UnauthorizedAccessException>(StorageProvider.ProbeFailure("s3",3,error));
+
+    [Fact]
+    public void TemporaryOutageStillRetries() =>
+        Assert.True(StartupPolicy.Retry(StorageProvider.ProbeFailure("s3",1,"timeout")));
+
     [Fact]
     public void PreservesPath() => Assert.Equal("https://server.example/dav/files/", StorageProvider.Https("https://server.example/dav/files/"));
 }
