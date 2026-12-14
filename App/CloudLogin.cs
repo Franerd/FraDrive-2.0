@@ -20,7 +20,15 @@ static class CloudLogin
     }
     static async Task<string> Microsoft(string exe,CancellationToken ct, bool write)
     {
-        var cfg = Config(exe,"authorize", "onedrive", "--auth-no-open-browser");
+        var path = Path.Combine(Path.GetTempPath(), $"FraDrive-{Guid.NewGuid():N}.html");
+        using (var template = new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            template.Write(System.Text.Encoding.UTF8.GetBytes(Core.ConsentPage.OneDriveTemplate()));
+        try { return await AuthorizeMicrosoft(exe,ct,write,path); }
+        finally { File.Delete(path); }
+    }
+    static async Task<string> AuthorizeMicrosoft(string exe,CancellationToken ct,bool write,string path)
+    {
+        var cfg = Config(exe,"authorize", "onedrive", "--auth-no-open-browser", "--template", path);
         cfg.Environment["RCLONE_ONEDRIVE_ACCESS_SCOPES"]=Core.OneDriveConsent.Scopes(write);
         cfg.RedirectStandardOutput = true;
         using var p = Process.Start(cfg)!;

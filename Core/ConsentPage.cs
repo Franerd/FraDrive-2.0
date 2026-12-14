@@ -4,11 +4,15 @@ namespace FraDrive.Core;
 
 public static class ConsentPage
 {
-    public static byte[] Response(bool accepted)
+    // Only the boolean supplied by the local OAuth server enters the template.
+    public static string OneDriveTemplate() =>
+        "{{if .OK}}" + Body(true, "OneDrive") + "{{else}}" + Body(false, "OneDrive") + "{{end}}";
+
+    static string Body(bool accepted, string provider)
     {
         // Never reflect callback parameters. Receipt is not proof of a successful mount.
         var title = accepted ? "Autorização recebida" : "Autorização não concluída";
-        var message = accepted ? "Volte ao FraDrive para conferir a conexão com o Google Drive."
+        var message = accepted ? $"Volte ao FraDrive para conferir a conexão com o {provider}."
             : "Volte ao FraDrive para tentar novamente.";
         var redirect = accepted ? """
             const site = 'https://fradrive.fracommander.uk/autorizado/';
@@ -18,8 +22,10 @@ public static class ConsentPage
             check.onload=()=>{clearTimeout(expiry);location.replace(site)};
             check.src = site+'disponivel.ico';
             """ : "";
-        var body = $$"""
+        return $$"""
             <!doctype html><html lang="pt-BR"><meta charset="utf-8">
+            <meta name="referrer" content="no-referrer">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://fradrive.fracommander.uk; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
             <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>{{title}} | FraDrive</title>
             <style>
@@ -37,6 +43,11 @@ public static class ConsentPage
             {{redirect}}
             </script></html>
             """;
+    }
+
+    public static byte[] Response(bool accepted)
+    {
+        var body = Body(accepted, "Google Drive");
         var status = accepted ? "200 OK" : "400 Bad Request";
         return Encoding.UTF8.GetBytes($"HTTP/1.1 {status}\r\nConnection: close\r\nCache-Control: no-store\r\n" +
             "Referrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; img-src https://fradrive.fracommander.uk; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\n" +

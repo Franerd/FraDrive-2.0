@@ -64,6 +64,24 @@ public class DriveConsentTests
     }
 
     [Fact]
+    public void OneDriveTemplateOnlyUsesOutcome()
+    {
+        var html = ConsentPage.OneDriveTemplate();
+        Assert.Equal(3,html.Split("{{").Length-1);
+        Assert.StartsWith("{{if .OK}}",html);
+        Assert.EndsWith("{{end}}",html);
+        Assert.DoesNotContain("Google Drive",html);
+        var pages=html.Split("{{else}}");
+        Assert.Contains("OneDrive",pages[0]);
+        Assert.Contains("location.replace(site)",pages[0]);
+        Assert.DoesNotContain("location.replace",pages[1]);
+        Assert.All(pages,p=>{
+            Assert.Contains("no-referrer",p);
+            Assert.Contains("Ctrl + W",p);
+        });
+    }
+
+    [Fact]
     public void OnlyMountedWritableGoogleCanCarryRenewal()
     {
         var u=new UnitProfile("primary","drive","Google",'G',true,GoogleIdentity:"user");
