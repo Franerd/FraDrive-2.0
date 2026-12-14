@@ -9,7 +9,7 @@ sealed class UnknownTeraAccountException : IOException { }
 sealed partial class MountEngine
 {
 
-    async Task StartTeraWrite(ProcessStartInfo cfg,char letter,Action<string> status,CancellationToken ct)
+    static async Task<string> IdentifyTera(ProcessStartInfo cfg,CancellationToken ct)
     {
         // Identify the authenticated account without creating an object in the user's root.
         using var http=new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler{
@@ -28,6 +28,11 @@ sealed partial class MountEngine
             if(account!=null)break;
         }
         if(account==null)throw new UnknownTeraAccountException();
+        return account;
+    }
+
+    async Task StartTeraWrite(ProcessStartInfo cfg,char letter,Action<string> status,string account,CancellationToken ct)
+    {
         var cache=VolumeAccess.TeraRootCache(account);
         Directory.CreateDirectory(cache);
         ct.ThrowIfCancellationRequested();

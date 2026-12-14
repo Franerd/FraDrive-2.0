@@ -15,6 +15,21 @@ public class VolumeAccessTests
         Assert.False(new UnitProfile(old.Id,provider,"QA",'G').UpgradeAccess().Write);
         Assert.True((old.UpgradeAccess() with {Write=true}).UpgradeAccess().Write);
     }
+    [Fact] public void BindingSurvivesModeChange()
+    {
+        var pin=VolumeAccess.VerifyTera(null,"123");
+        var profile=new UnitProfile("test","terabox","QA",'T'){TeraFingerprint=pin};
+        var saved=JsonSerializer.Serialize(profile.ClearMount() with {Write=true});
+        var restored=JsonSerializer.Deserialize<UnitProfile>(saved)!;
+        Assert.Equal(pin,restored.TeraFingerprint);
+        Assert.Equal(pin,VolumeAccess.VerifyTera(restored.TeraFingerprint,"123"));
+        Assert.Throws<TeraMismatchException>(()=>VolumeAccess.VerifyTera(restored.TeraFingerprint,"124"));
+    }
+    [Theory]
+    [InlineData("0")][InlineData("01")][InlineData("")][InlineData("-1")]
+    public void RejectInvalidAccount(string id) =>
+        Assert.Throws<InvalidDataException>(()=>VolumeAccess.VerifyTera(null,id));
+
     [Fact] public void RootCache()
     {
         Assert.NotEqual(VolumeAccess.TeraRootCache("21"),WriteCache.DirectoryFor("terabox","21"));

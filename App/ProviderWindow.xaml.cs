@@ -10,6 +10,8 @@ public partial class ProviderWindow : Window
     CancellationTokenSource? active;
     bool launching;
     string original = "";
+    string TeraNotice => card.Profile.TeraFingerprint == null
+        ? "A primeira montagem vincula a conta do QR. " : "Use a conta já vinculada. ";
     string OneDriveNotice => card.Profile.OneDriveFingerprint == null
         ? "Confira a conta. A primeira montagem vincula a unidade a esse OneDrive. "
         : "Entre na conta já vinculada a esta unidade. ";
@@ -19,7 +21,7 @@ public partial class ProviderWindow : Window
         if (original.Length == 0) return;
         ReadCache.Visibility = spec.Type == "webdav" && Mode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         Notice.Text = Mode.SelectedIndex == 1 && spec.Type == "terabox" ?
-            "Experimental. A sessão QR é ampla. Escrita e exclusão em toda a conta, inclusive em arquivos existentes. Cache local sem criptografia adicional. Não use arquivos vazios." : Mode.SelectedIndex == 1 ?
+            TeraNotice + "Experimental. A sessão QR é ampla. Escrita e exclusão em toda a conta, inclusive em arquivos existentes. Cache local sem criptografia adicional. Não use arquivos vazios." : Mode.SelectedIndex == 1 ?
             (spec.Type == "onedrive" ? OneDriveNotice + "O rclone pedirá leitura, escrita e renovação da sessão. " : "") +
             "Editar e excluir afeta o armazenamento remoto. O cache local pode manter cópias sem criptografia adicional."
             : original;
@@ -36,7 +38,7 @@ public partial class ProviderWindow : Window
         Heading.Text = card.Profile.Name;Heading.TextWrapping=TextWrapping.Wrap;
         Notice.Text = spec.Type switch
         {
-            "terabox" => "Conector comunitário experimental. A sessão web do QR pode ter permissões maiores que as da unidade. A sessão não é salva pelo FraDrive.",
+            "terabox" => TeraNotice + "Conector comunitário experimental. A sessão web do QR pode ter permissões maiores que as da unidade. A sessão não é salva pelo FraDrive.",
             "onedrive" => OneDriveNotice + "O rclone pedirá leitura dos arquivos e renovação da sessão em memória.",
             "s3" => "Serviço compatível com S3, com acesso por caminho. Informe o endereço do serviço sem o bucket.",
             _ => "Use a URL HTTPS da pasta WebDAV. A reconexão opcional usa proteção do Windows."
@@ -92,13 +94,14 @@ public partial class ProviderWindow : Window
                 {
                     Note.Text = message;
                     if (message.StartsWith("Montando",StringComparison.Ordinal)) { launching=true; Cancel.IsEnabled=false; }
-                }, cancel.Token,readCache,expectedOneDrive:card.Profile.OneDriveFingerprint);
+                }, cancel.Token,readCache,expectedOneDrive:card.Profile.OneDriveFingerprint,
+                expectedTera:card.Profile.TeraFingerprint);
             Secret.Clear();
             await task;
             mounted = true;
             card.Profile=card.Profile with {Address=Address.Text.Trim(),User=User.Text.Trim(),Bucket=Bucket.Text.Trim(),
                 Region=Region.Text.Trim(),Certificate=Certificate.Text.Trim(),ReadCache=readCache,
-                OneDriveFingerprint=candidate.OneDriveFingerprint};
+                OneDriveFingerprint=candidate.OneDriveFingerprint,TeraFingerprint=candidate.TeraFingerprint};
             card.Attached(candidate,selected);
             if (spec.EndpointRequired)
             {
@@ -113,7 +116,8 @@ public partial class ProviderWindow : Window
                 OperationCanceledException when cancel.IsCancellationRequested => "Operação cancelada.",
                 ArgumentException ex when ex.GetType() == typeof(ArgumentException) && spec.EndpointRequired => "Verifique o endereço HTTPS, os campos de acesso, o bucket e o certificado.",
                 FileNotFoundException or InvalidDataException => "Confira a instalação do conector ou a resposta do serviço.",
-                UnknownTeraAccountException => "Não foi possível identificar a conta para isolar o cache. Tente em somente leitura.",
+                UnknownTeraAccountException => "O TeraBox não confirmou a identidade da conta. A unidade não foi montada.",
+                TeraMismatchException => "Esta unidade pertence a outra conta TeraBox. Use a conta original ou adicione outra unidade.",
                 System.Net.Http.HttpRequestException => "Serviço inacessível. Confira a internet e o endereço.",
                 TimeoutException or TaskCanceledException => spec.Type=="terabox" ? "QR expirado. Gere outro código e confirme no celular." : "Tempo esgotado. Confira a conexão e tente novamente.",
                 OneDriveMismatchException => "Esta unidade está vinculada a outro OneDrive. Use a conta original ou adicione uma nova unidade.",

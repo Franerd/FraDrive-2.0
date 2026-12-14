@@ -68,11 +68,12 @@ sealed partial class MountEngine
         finally { if (!process.HasExited) process.Kill(); }
     }
 
+    internal string? TeraFingerprint { get; private set; }
     internal string? OneDriveFingerprint { get; private set; }
 
     public async Task StartProvider(StorageProvider spec, char letter, string address, string user,
         string password, string bucket, string region, string ca, bool write, Action<BitmapImage?> render,
-        Action<string> status, CancellationToken ct, bool readCache = false, string? expectedOneDrive = null)
+        Action<string> status, CancellationToken ct, bool readCache = false, string? expectedOneDrive = null, string? expectedTera = null)
     {
         Root = letter + @":\";
         if (Environment.GetLogicalDrives().Contains(Root)) throw new IOException();
@@ -136,11 +137,18 @@ sealed partial class MountEngine
             }
             ct.ThrowIfCancellationRequested();
             if (Environment.GetLogicalDrives().Contains(Root)) throw new IOException();
-            if (tera && write)
+            if (tera)
             {
                 status("Conferindo a conta TeraBox…");
-                await StartTeraWrite(cfg,letter,status,ct);
-                return;
+                var account = await IdentifyTera(cfg,ct);
+                TeraFingerprint = VolumeAccess.VerifyTera(expectedTera,account);
+                ct.ThrowIfCancellationRequested();
+                if (Environment.GetLogicalDrives().Contains(Root)) throw new IOException();
+                if (write)
+                {
+                    await StartTeraWrite(cfg,letter,status,account,ct);
+                    return;
+                }
             }
             status("Montando "+letter+": …");
             if (write)
