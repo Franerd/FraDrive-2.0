@@ -1,24 +1,24 @@
-# FraDrive 2.0.0.21 · Instalação e recuperação pessoal
+# FraDrive 2.0.0.23 · Instalação e recuperação pessoal
 
-[Pacote de referência](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.21-preview) · [Site](https://fradrive.fracommander.uk/#instalar)
+[Pacote de referência](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.23) · [Site](https://fradrive.fracommander.uk/#instalar)
 
 ## Instalar ou atualizar
 
 1. Use Windows x64 com [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/download/dotnet/10.0) e [WinFsp](https://winfsp.dev/rel/). Baixe o ZIP e confira o SHA-256 no PowerShell.
 2. Extraia o pacote e confira o executável. Se o valor divergir, interrompa a instalação. Esta versão não tem assinatura Authenticode. O hash identifica a cópia conferida, sem autenticar o editor.
 3. Antes de atualizar, encerre edições, aguarde a fila zerar e abra os arquivos importantes no provedor. Desmonte as unidades e escolha **Sair** pela bandeja. Se o processo continuar, confira a fila.
-4. Execute o instalador no mesmo perfil. Deixe a desinstalação limpa desmarcada se precisar manter contas e configurações. A atualização desta versão é manual.
+4. Execute o instalador no mesmo perfil. Deixe a desinstalação limpa desmarcada se precisar manter contas e configurações. Ao escolher Sair na bandeja, o FraDrive verifica se há uma versão estável mais recente no GitHub. A instalação automática exige um manifesto com assinatura Ed25519 válida e a conferência do SHA-256 do pacote. Para desativar, desmarque “Atualizar automaticamente ao sair” na bandeja.
 5. Na primeira abertura, confira a conta e a letra em leitura. Habilite escrita apenas quando necessário. No Google Drive com escrita, o acesso pode abranger toda a unidade. Para um ZIP grande use **Enviar ZIP**, mantenha a origem disponível e aguarde a conferência final.
 
 ```powershell
-Get-FileHash .\FraDrive-2.0.0.21-Windows-x64.zip -Algorithm SHA256
-Get-FileHash .\FraDrive-2.0.0.21-lab.exe -Algorithm SHA256
+Get-FileHash .\FraDrive-2.0.0.23-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\FraDrive-2.0.0.23-Windows-x64.exe -Algorithm SHA256
 ```
 
 | Arquivo | SHA-256 |
 |---|---|
-| ZIP | `9DC53EE8904052065EE9EDB5CA6961046F580121BAE58A50C4B3C359A24AD863` |
-| Instalador | `DB7E811CAE1DD963D39589CE7FF8E23E841ADBBF5C40C66E326623D6AF154451` |
+| ZIP | `E47711F8886CBF281ABEC28A2E500EEB82D4ACA0812B496486911B0BC0E07E20` |
+| Instalador | `44B7F14EB0CBAB0BED1F19481E0E7C828B69BE657E9C674F3D8472327ACA61AB` |
 
 ## Se algo falhar
 

@@ -1,5 +1,5 @@
 ﻿#ifndef Version
-#define Version "2.0.0.21"
+#define Version "2.0.0.23"
 #endif
 [Setup]
 AppId=FraDrive.Desktop.v2
@@ -14,7 +14,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\current\FraDrive.exe
 SetupIconFile=App10b\FraDrive.ico
-OutputBaseFilename=FraDrive-{#Version}-lab
+OutputBaseFilename=FraDrive-{#Version}-Windows-x64
 Compression=zip/1
 SolidCompression=no
 CloseApplications=no

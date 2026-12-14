@@ -15,24 +15,28 @@ public partial class Dashboard : Window
 {
     DriveAccount account;
     readonly bool second;
-    readonly Forms.NotifyIcon tray;
-    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
-    readonly List<Folder> path = [new("root", "Meu Drive")];
-    readonly int[] speeds = [0, 1, 2, 5, 10, 25, 50, 100], buffers = [0, 4, 8, 16, 32, 64];
-    MountEngine? engine;
-    bool busy, online, loading, polling, exit;
-    string Route => string.Join("  /  ", path.Select(p => p.Name));
-    public Dashboard(string[] args)
+    Forms.NotifyIcon? notification;
+    Forms.NotifyIcon tray => notification ??= CreateTray();
+    void EnsureTray() => _ = tray;
+    void OnFirstRender(object? sender, EventArgs args)
     {
-        standard=args is not (["--second"] or ["--authorize-second"] or ["--qa"] or ["--pair-qa"] or ["--mount-google"]);
-        second = args is ["--second"] or ["--authorize-second"];
-        account = new DriveAccount(second);
-        InitializeComponent();
-        SetupPanel();
-        if (second) { Title += " • Google 2"; Second.Visibility = Visibility.Collapsed; }
-        Activated += (_, _) => { if (!busy && engine == null && IsLoaded) Letters(); };
+        ContentRendered -= OnFirstRender;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (IsLoaded && !exit) EnsureTray();
+        }));
+    }
+    void DisposeTray()
+    {
+        if (notification == null) return;
+        notification.Visible = false;
+        notification.ContextMenuStrip?.Dispose();
+        notification.Icon?.Dispose();
+        notification.Dispose();
+    }
+    Forms.NotifyIcon CreateTray()
+    {
         var icon = Path.Combine(AppContext.BaseDirectory, "FraDrive.ico");
-        Icon = Logo.Source = new BitmapImage(new Uri(icon));
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir FraDrive", null, (_, _) => Restore());
         menu.Items.Add("Abrir no Explorer", null, (_, _) => {if(!standard)Explore(this,new RoutedEventArgs());else if(extras.FirstOrDefault(c=>c.Mounted) is {} active)active.OpenFolder(this,new RoutedEventArgs());else Restore();});
@@ -40,16 +44,40 @@ public partial class Dashboard : Window
         {
             foreach (var item in extras) item.Forget();
         });
+        if (standard) AddUpdateChoice(menu);
         menu.Items.Add("Sair", null, (_, _) => Quit());
-        tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon), Text = "FraDrive 2.0", Visible = true, ContextMenuStrip = menu };
-        tray.DoubleClick += (_, _) => Restore();
-        Closing += (_, e) => { if (!exit) { e.Cancel = true; Hide(); } };
-        Closed += (_, _) => { tray.Visible = false; tray.Dispose(); account.Dispose(); };
+        var result = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon), Text = "FraDrive 2.0", Visible = true, ContextMenuStrip = menu };
+        result.DoubleClick += (_, _) => Restore();
+        return result;
+    }
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    readonly List<Folder> path = [new("root", "Meu Drive")];
+    readonly int[] speeds = [0, 1, 2, 5, 10, 25, 50, 100], buffers = [0, 4, 8, 16, 32, 64];
+    MountEngine? engine;
+    bool busy, online, loading, polling, exit;
+    string Route => string.Join("  /  ", path.Select(p => p.Name));
+    public Dashboard(string[] args) : this(args, null) { }
+    internal Dashboard(string[] args, Task<List<UnitProfile>?>? catalog)
+    {
+        standard=args is not (["--second"] or ["--authorize-second"] or ["--qa"] or ["--pair-qa"] or ["--mount-google"]);
+        second = args is ["--second"] or ["--authorize-second"];
+        account = new DriveAccount(second);
+        InitializeComponent();
+        SetupPanel(catalog);
+        if (second) { Title += " • Google 2"; Second.Visibility = Visibility.Collapsed; }
+        Activated += (_, _) => { if ((!standard || googleTarget != null) && !busy && engine == null && IsLoaded) Letters(); };
+        var icon = Path.Combine(AppContext.BaseDirectory, "FraDrive.ico");
+        Icon = Logo.Source = new BitmapImage(new Uri(icon));
+        // A hidden startup or an immediate close must always leave a working tray icon.
+        if (args.Length != 0) EnsureTray();
+        else ContentRendered += OnFirstRender;
+        Closing += (_, e) => { if (!exit) { e.Cancel = true; EnsureTray(); Hide(); } };
+        Closed += (_, _) => { DisposeTray(); account.Dispose(); };
         timer.Tick += async (_, _) => await RefreshActivity();
         Bandwidth.ItemsSource = speeds.Select(n => n == 0 ? "Sem limite" : $"{n} MiB/s");
         Buffer.ItemsSource = buffers.Select(n => n == 0 ? "Desativado" : $"{n} MiB");
         Buffer.SelectedIndex = 3; Bandwidth.SelectedIndex = 0;
-        Letters();
+        if (!standard) Letters();
         Loaded += async (_, _) =>
         {
             if (args is ["--startup"] && !readOnlyCatalog) Hide();
@@ -93,10 +121,13 @@ public partial class Dashboard : Window
     MegaWindow? Mega => standard ? null : Application.Current.Windows.OfType<MegaWindow>().FirstOrDefault();
 
     readonly List<ProviderCard> extras = new();
-    void SetupPanel()
+    void SetupPanel(Task<List<UnitProfile>?>? catalog)
     {
-        DrivePalette.Apply(GoogleCard,GoogleLetter,GooglePercent,Usage,GoogleCategory,"drive");
-        DrivePalette.Apply(MegaCard,MegaLetter,MegaPercent,MegaUsage,MegaCategory,"mega");
+        if (!standard)
+        {
+            DrivePalette.Apply(GoogleCard,GoogleLetter,GooglePercent,Usage,GoogleCategory,"drive");
+            DrivePalette.Apply(MegaCard,MegaLetter,MegaPercent,MegaUsage,MegaCategory,"mega");
+        }
         var flow = (Brush)FindResource("Flow");
         var idle = new SolidColorBrush(Color.FromRgb(63,99,139));
         idle.Freeze();
@@ -107,7 +138,7 @@ public partial class Dashboard : Window
         {
             Cards.Children.Remove(GoogleCard);Cards.Children.Remove(MegaCard);
             Second.Visibility=Visibility.Collapsed;
-            LoadUnits();
+            LoadUnits(catalog);
         }
         filter = All;
         GoogleTitle.Text = second ? "Google Drive 2" : "Google Drive";
@@ -318,7 +349,8 @@ public partial class Dashboard : Window
     void Letters()
     {
         var previous = Letter.SelectedItem as string;
-        var free = Enumerable.Range('D', 23).Select(c => (char)c + ":").Where(x => (googleTarget==null||CanUse(googleTarget,x[0])) && !Environment.GetLogicalDrives().Contains(x + "\\")).ToArray();
+        var occupiedDrives = Environment.GetLogicalDrives();
+        var free = Enumerable.Range('D', 23).Select(c => (char)c + ":").Where(x => (googleTarget==null||CanUse(googleTarget,x[0])) && !occupiedDrives.Contains(x + "\\")).ToArray();
         Letter.ItemsSource = free;
         Letter.SelectedItem = previous != null && free.Contains(previous) ? previous : free.Contains(second ? "H:" : "G:") ? (second ? "H:" : "G:") : free.FirstOrDefault();
     }

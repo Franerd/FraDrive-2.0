@@ -20,8 +20,9 @@ func must(e error) {
 	}
 }
 func main() {
-	if len(os.Args) != 3 {
-		panic("sign VERSION PRIVATE_KEY_PATH")
+	pilot := len(os.Args) == 4 && os.Args[3] == "--pilot"
+	if len(os.Args) != 3 && !pilot {
+		panic("sign VERSION PRIVATE_KEY_PATH [--pilot]")
 	}
 	v := os.Args[1]
 	fields := strings.Split(v, ".")
@@ -55,7 +56,14 @@ func main() {
 	if size == 0 || size > 512<<20 {
 		panic("invalid package size")
 	}
-	b, e := json.Marshal(struct{ Version, SHA256 string }{v, fmt.Sprintf("%x", h.Sum(nil))})
+	scope := ""
+	if pilot {
+		scope = "pilot"
+	}
+	b, e := json.Marshal(struct {
+		Version, SHA256 string
+		Channel         string `json:",omitempty"`
+	}{v, fmt.Sprintf("%x", h.Sum(nil)), scope})
 	must(e)
 	sig := ed25519.Sign(k, b)
 	must(os.WriteFile("manifest.json", b, 0600))

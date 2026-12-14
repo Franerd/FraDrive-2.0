@@ -47,7 +47,7 @@ func archive(t *testing.T, files map[string][]byte) []byte {
 func signed(t *testing.T, b []byte, mode string) (manifest, []byte, error) {
 	pub, priv, e := ed25519.GenerateKey(nil)
 	must(t, e)
-	raw, e := json.Marshal(manifest{"2.0.0.2", fmt.Sprintf("%x", sha256.Sum256(b))})
+	raw, e := json.Marshal(manifest{Version: "2.0.0.2", SHA256: fmt.Sprintf("%x", sha256.Sum256(b))})
 	must(t, e)
 	sig := ed25519.Sign(priv, raw)
 	old := "2.0.0.1"

@@ -7,11 +7,12 @@ public partial class Dashboard
     ProviderCard? googleTarget;
     List<UnitProfile> Profiles(ProviderCard? except=null)=>extras.Where(c=>c!=except).Select(c=>c.Profile).ToList();
     internal bool CanUse(ProviderCard card,char letter)=>extras.All(c=>c==card||c.Profile.Letter!=letter);
-    void LoadUnits()
+    void LoadUnits(Task<List<UnitProfile>?>? catalog)
     {
         try
         {
-            var existing = UnitStore.HasCatalog ? UnitStore.Load() : null;
+            var existing = catalog != null ? catalog.GetAwaiter().GetResult() :
+                UnitStore.HasCatalog ? UnitStore.Load() : null;
             if (existing == null || existing.Any(u=>u.Id=="primary" && u.Type=="drive"))
             {
                 try

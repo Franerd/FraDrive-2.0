@@ -22,7 +22,7 @@ func ownedFile(rel string) bool {
 		if p[0] == "fradrive2dev" {
 			return p[1] == "google.oauth.json" || p[1] == "google-1.dpapi" || p[1] == "google-2.dpapi"
 		}
-		return p[0] == "fradrive2" && p[1] == "units.bin"
+		return p[0] == "fradrive2" && (p[1] == "units.bin" || p[1] == "updates.disabled")
 	case 3:
 		if p[0] == "fradrive2dev" {
 			return p[1] == "sessions" && strings.HasSuffix(p[2], ".dpapi") && hexName(strings.TrimSuffix(p[2], ".dpapi"), 64)

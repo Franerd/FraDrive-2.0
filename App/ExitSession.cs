@@ -49,6 +49,7 @@ public partial class Dashboard
             }
             Mega?.Close();
             exit=true;
+            ScheduleUpdate();
             Close();
         }
         catch(Exception ex)

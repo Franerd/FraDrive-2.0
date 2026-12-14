@@ -1,4 +1,6 @@
-# Fontes do piloto sob GPLv3
+# Fontes do FraDrive sob GPLv3
+
+[Versão estável 2.0.0.23](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.23) · Baixe FraDrive-2.0.0.23-source.zip e confira SHA256SUMS.txt na mesma página.
 
 [Como compilar](BUILD.md) · [Licença](LICENSE.md)
 

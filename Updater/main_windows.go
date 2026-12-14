@@ -50,6 +50,12 @@ func run() error {
 		// The uninstaller holds the desktop mutex throughout removal.
 		return purgeProfile(home)
 	}
+	if len(os.Args) == 2 && os.Args[1] == "--auto" {
+		return autoExit(root, cache)
+	}
+	if len(os.Args) != 1 {
+		return invalid
+	}
 	release, e := lock()
 	if e != nil {
 		return fmt.Errorf("feche o FraDrive antes de atualizar")
@@ -69,13 +75,29 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	m, b, e := fetch(client(), channel, key, strings.TrimSpace(string(current)))
+	m, b, e := fetchTrack(client(), channel, key, strings.TrimSpace(string(current)), strings.HasPrefix(publicKey, pilotPrefix))
 	if e != nil {
 		return e
 	}
 	return apply(root, cache, m.Version, b, probe)
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--stable-identity" {
+		k, e := productionKey()
+		if e != nil || strings.HasPrefix(publicKey, pilotPrefix) {
+			os.Exit(2)
+		}
+		fmt.Printf("%x\n", k)
+		return
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--pilot-identity" {
+		k, e := productionKey()
+		if e != nil || !strings.HasPrefix(publicKey, pilotPrefix) {
+			os.Exit(2)
+		}
+		fmt.Printf("%s%x\n", pilotPrefix, k)
+		return
+	}
 	if e := run(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)

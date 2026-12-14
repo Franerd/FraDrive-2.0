@@ -98,8 +98,9 @@ public partial class MegaWindow : Window
 
     void Letters()
     {
+        var occupiedDrives = Environment.GetLogicalDrives();
         var free = Enumerable.Range('D', 23).Select(i => (char)i + ":")
-            .Where(s => !Environment.GetLogicalDrives().Contains(s + "\\")).ToArray();
+            .Where(s => !occupiedDrives.Contains(s + "\\")).ToArray();
         if(card!=null)free=free.Where(d=>card.Host.CanUse(card,d[0])).ToArray();
         Letter.ItemsSource = free;
         Letter.SelectedItem = card!=null && free.Contains(card.Preferred)?card.Preferred:free.Contains("M:") ? "M:" : free.Contains("N:") ? "N:" : free.FirstOrDefault();

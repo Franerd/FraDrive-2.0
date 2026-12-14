@@ -47,7 +47,11 @@ internal static class Program
             }
             catch { return 5; }
         }
+        // Read existing profiles in parallel with WPF. Migration and writes stay on the UI thread.
+        var catalog = args.Length == 0 || args is ["--startup"]
+            ? Task.Run(() => UnitStore.HasCatalog ? UnitStore.Load() : null)
+            : null;
         var app = new Application();
-        return args is ["--mega"] ? app.Run(new MegaWindow()) : app.Run(new Dashboard(args));
+        return args is ["--mega"] ? app.Run(new MegaWindow()) : app.Run(new Dashboard(args, catalog));
     }
 }

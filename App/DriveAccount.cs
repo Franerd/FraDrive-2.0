@@ -19,7 +19,8 @@ sealed class DriveAccount : IDisposable
     internal string ClientFile {get;}
     public DriveAccount(bool second):this(second?Secondary:Primary){}
     internal DriveAccount(string file)=>ClientFile=file;
-    readonly HttpClient api = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(20) };
+    readonly Lazy<HttpClient> client = new(() => new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(20) });
+    HttpClient api => client.Value;
     Grant? current;
     public string? Identity { get; private set; }
     public long Used, Limit;
@@ -93,5 +94,5 @@ sealed class DriveAccount : IDisposable
         } while (page != null);
         return children.OrderBy(f => f.Name).ThenBy(f => f.Id, StringComparer.Ordinal).ToList();
     }
-    public void Dispose() => api.Dispose();
+    public void Dispose() { if (client.IsValueCreated) client.Value.Dispose(); }
 }

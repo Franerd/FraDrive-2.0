@@ -18,9 +18,16 @@ import (
 const channel = "https://github.com/Franerd/FraDrive-2.0/releases/"
 const limit = 512 << 20
 
+var errCurrent = errors.New("versão atual")
 var invalid = errors.New("atualização recusada")
+
+const pilotPrefix = "fradrive-pilot-v1:"
+
 var publicKey string // injected at build time, never read from the download
-type manifest struct{ Version, SHA256 string }
+type manifest struct {
+	Version, SHA256 string
+	Channel         string `json:",omitempty"`
+}
 
 func number(s string) (uint64, error) {
 	parts := strings.Split(s, ".")
@@ -77,11 +84,17 @@ func client() *http.Client {
 	}}
 }
 func fetch(c *http.Client, base string, key []byte, current string) (manifest, []byte, error) {
+	return fetchTrack(c, base, key, current, false)
+}
+func fetchTrack(c *http.Client, base string, key []byte, current string, pilot bool) (manifest, []byte, error) {
 	var m manifest
 	if len(key) != ed25519.PublicKeySize {
 		return m, nil, invalid
 	}
 	path := base + "latest/download/manifest.json"
+	if pilot {
+		path = base + "download/pilot-channel/manifest.json"
+	}
 	raw, e := download(c, path, 4096)
 	if e != nil {
 		return m, nil, e
@@ -90,9 +103,15 @@ func fetch(c *http.Client, base string, key []byte, current string) (manifest, [
 	if e != nil || !ed25519.Verify(key, raw, sig) || json.Unmarshal(raw, &m) != nil {
 		return m, nil, invalid
 	}
+	if (pilot && m.Channel != "pilot") || (!pilot && m.Channel != "") {
+		return m, nil, invalid
+	}
 	old, e := number(current)
 	next, err := number(m.Version)
-	if e != nil || err != nil || next <= old || len(m.SHA256) != 64 {
+	if e == nil && err == nil && next == old {
+		return m, nil, errCurrent
+	}
+	if e != nil || err != nil || next < old || len(m.SHA256) != 64 {
 		return m, nil, invalid
 	}
 	pkg, e := download(c, base+"download/v"+m.Version+"/FraDrive-win-x64.zip", limit)
@@ -102,8 +121,8 @@ func fetch(c *http.Client, base string, key []byte, current string) (manifest, [
 	return m, pkg, nil
 }
 func productionKey() ([]byte, error) {
-	k, e := hex.DecodeString(publicKey)
-	if e != nil || len(k) != 32 {
+	k, e := hex.DecodeString(strings.TrimPrefix(publicKey, pilotPrefix))
+	if e != nil || len(k) != 32 || strings.Trim(string(k), "\x00") == "" {
 		return nil, errors.New("canal sem chave pública de produção")
 	}
 	return k, nil

@@ -7,7 +7,7 @@ if((Get-FileHash -LiteralPath $Engine).Hash -ne '093EBA7E76C7309332B1A7ADBB40D9A
 }
 if($TeraEngine){
     if(!$TeraWriteEngine){$TeraWriteEngine=Join-Path (Split-Path -Parent (Resolve-Path $TeraEngine).Path) 'teraqa.exe'}
-    if((Get-FileHash -LiteralPath $TeraWriteEngine).Hash -ne '1734FBD5B7E2B8FFCB3B74D04A192B8859981DB7DEF1044186E27FB6BFF15169'){throw 'Unexpected TeraBox write connector'}
+    if((Get-FileHash -LiteralPath $TeraWriteEngine).Hash -ne '34A669BE0853734EB6BE51B7C6E7D9741CAD3040261DF17F6F39B2ED4ED2FD80'){throw 'Unexpected TeraBox write connector'}
 }
 if(Test-Path -LiteralPath $Destination){throw 'Use a new directory'}
 $official = if($OfficialEngine){$OfficialEngine}else{Join-Path (Split-Path -Parent $Engine) 'engine04\rclone.exe'}
@@ -29,7 +29,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\GoogleLab\Engine\LICENSE-rcl
 Copy-Item -LiteralPath $official -Destination (Join-Path $dest.FullName 'rclone.exe')
 
 if($TeraEngine){
-    if((Get-FileHash -LiteralPath $TeraEngine).Hash -ne '8DC1CC2FFEFA66E9E15504784C9AEF91BC10A0C0438A513A821EA9C5C3D5BBDB'){
+    if((Get-FileHash -LiteralPath $TeraEngine).Hash -ne '01595DD5F971772070D7D007F6A3B9D30EE66F9660ADCDECAC9F4FE1BC765E07'){
         throw 'Unexpected TeraBox connector'
     }
     Copy-Item -LiteralPath $TeraWriteEngine -Destination (Join-Path $dest.FullName 'TeraMotor.exe')

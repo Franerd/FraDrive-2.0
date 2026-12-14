@@ -35,8 +35,9 @@ public partial class UnitEditor:Window
         string name=spec.Name;
         for(int n=2;others.Any(u=>u.Name.Equals(name,StringComparison.OrdinalIgnoreCase));n++) name=spec.Name+" "+n;
         UnitName.Text=original?.Name??name;
+        var occupiedDrives = Environment.GetLogicalDrives();
         var free=Enumerable.Range('D',23).Select(x=>(char)x).Where(c=>others.All(u=>u.Letter!=c) &&
-            (original?.Letter==c || !Environment.GetLogicalDrives().Contains(c+@":\"))).ToArray();
+            (original?.Letter==c || !occupiedDrives.Contains(c+@":\"))).ToArray();
         UnitLetter.ItemsSource=free.Select(c=>c+":").ToArray();
         UnitLetter.SelectedIndex=Math.Max(0,Array.IndexOf(free,original?.Letter??spec.Letter));
         Error.Text=free.Length==0?"Nenhuma letra disponível.":"";

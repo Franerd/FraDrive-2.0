@@ -52,7 +52,8 @@ public partial class ProviderWindow : Window
         Bucket.Text=saved.Bucket;if(saved.Region!="")Region.Text=saved.Region;
         Mode.SelectedIndex=saved.Write?1:0;ReadCache.IsChecked=saved.ReadCache;
         Remember.IsChecked=spec.EndpointRequired&&Reconnect.Exists(saved.Id);
-        var free = Enumerable.Range('D',23).Select(x=>(char)x + ":").Where(d=>card.Host.CanUse(card,d[0])&&!Environment.GetLogicalDrives().Contains(d+"\\")).ToArray();
+        var occupiedDrives = Environment.GetLogicalDrives();
+        var free = Enumerable.Range('D',23).Select(x=>(char)x + ":").Where(d=>card.Host.CanUse(card,d[0])&&!occupiedDrives.Contains(d+"\\")).ToArray();
         Letter.ItemsSource = free;
         Letter.SelectedItem = free.Contains(card.Preferred) ? card.Preferred : free.FirstOrDefault();
         Start.IsEnabled = free.Length != 0;
