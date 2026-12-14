@@ -68,9 +68,11 @@ sealed partial class MountEngine
         finally { if (!process.HasExited) process.Kill(); }
     }
 
+    internal string? OneDriveFingerprint { get; private set; }
+
     public async Task StartProvider(StorageProvider spec, char letter, string address, string user,
         string password, string bucket, string region, string ca, bool write, Action<BitmapImage?> render,
-        Action<string> status, CancellationToken ct, bool readCache = false)
+        Action<string> status, CancellationToken ct, bool readCache = false, string? expectedOneDrive = null)
     {
         Root = letter + @":\";
         if (Environment.GetLogicalDrives().Contains(Root)) throw new IOException();
@@ -102,8 +104,9 @@ sealed partial class MountEngine
                 case "onedrive":
                     status(write ? "Confirme o acesso de leitura e escrita no navegador." : "Confirme o acesso de leitura no navegador.");
                     var drive = await CloudLogin.OneDrive(exe,ct,write);
+                    OneDriveFingerprint = OneDriveConsent.Verify(expectedOneDrive,drive.Id,drive.Type);
                     Set("DRIVE_ID",drive.Id); Set("DRIVE_TYPE",drive.Type); Set("TOKEN",drive.Token);
-                    Set("ACCESS_SCOPES",write ? "Files.ReadWrite offline_access" : "Files.Read offline_access");
+                    Set("ACCESS_SCOPES",OneDriveConsent.Scopes(write));
                     break;
                 case "terabox":
                     status("Solicitando QR ao TeraBox…");

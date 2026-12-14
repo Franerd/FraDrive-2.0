@@ -54,7 +54,8 @@ public partial class UnitEditor:Window
     void Remove(object sender,RoutedEventArgs e)
     {
         var extra = original?.Type == "drive"
-            ? "\n\nExcluir a unidade não revoga o acesso no Google. Para revogá-lo, abra as conexões da Conta Google e confira o projeto. A remoção pode afetar outras unidades do mesmo projeto." : "";
+            ? "\n\nExcluir a unidade não revoga o acesso no Google. Para revogá-lo, abra as conexões da Conta Google e confira o projeto. A remoção pode afetar outras unidades do mesmo projeto." : original?.Type == "onedrive"
+            ? "\n\nA autorização do rclone continua na Microsoft. Revogá-la na conta Microsoft pode afetar outras unidades e aplicativos que usam o mesmo acesso." : "";
         if(MessageBox.Show(this,$"Excluir a configuração de {original!.Name}? Os arquivos remotos e o cache local serão preservados. Confira se há envios pendentes antes de continuar."+extra,
             "Excluir unidade",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes) DialogResult=true;
     }

@@ -10,13 +10,17 @@ public partial class ProviderWindow : Window
     CancellationTokenSource? active;
     bool launching;
     string original = "";
+    string OneDriveNotice => card.Profile.OneDriveFingerprint == null
+        ? "Confira a conta. A primeira montagem vincula a unidade a esse OneDrive. "
+        : "Entre na conta já vinculada a esta unidade. ";
+
     void ModeChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (original.Length == 0) return;
         ReadCache.Visibility = spec.Type == "webdav" && Mode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         Notice.Text = Mode.SelectedIndex == 1 && spec.Type == "terabox" ?
             "Experimental. A sessão QR é ampla. Escrita e exclusão em toda a conta, inclusive em arquivos existentes. Cache local sem criptografia adicional. Não use arquivos vazios." : Mode.SelectedIndex == 1 ?
-            (spec.Type == "onedrive" ? "O rclone pedirá leitura e escrita nos arquivos da conta e acesso offline. " : "") +
+            (spec.Type == "onedrive" ? OneDriveNotice + "O rclone pedirá leitura, escrita e renovação da sessão. " : "") +
             "Editar e excluir afeta o armazenamento remoto. O cache local pode manter cópias sem criptografia adicional."
             : original;
     }
@@ -33,7 +37,7 @@ public partial class ProviderWindow : Window
         Notice.Text = spec.Type switch
         {
             "terabox" => "Conector comunitário experimental. A sessão web do QR pode ter permissões maiores que as da unidade. A sessão não é salva pelo FraDrive.",
-            "onedrive" => "Autorize o rclone no navegador para ler seus arquivos. A sessão de acesso offline fica em memória até desmontar.",
+            "onedrive" => OneDriveNotice + "O rclone pedirá leitura dos arquivos e renovação da sessão em memória.",
             "s3" => "Serviço compatível com S3, com acesso por caminho. Informe o endereço do serviço sem o bucket.",
             _ => "Use a URL HTTPS da pasta WebDAV. A reconexão opcional usa proteção do Windows."
         };
@@ -88,12 +92,13 @@ public partial class ProviderWindow : Window
                 {
                     Note.Text = message;
                     if (message.StartsWith("Montando",StringComparison.Ordinal)) { launching=true; Cancel.IsEnabled=false; }
-                }, cancel.Token,readCache);
+                }, cancel.Token,readCache,expectedOneDrive:card.Profile.OneDriveFingerprint);
             Secret.Clear();
             await task;
             mounted = true;
             card.Profile=card.Profile with {Address=Address.Text.Trim(),User=User.Text.Trim(),Bucket=Bucket.Text.Trim(),
-                Region=Region.Text.Trim(),Certificate=Certificate.Text.Trim(),ReadCache=readCache};
+                Region=Region.Text.Trim(),Certificate=Certificate.Text.Trim(),ReadCache=readCache,
+                OneDriveFingerprint=candidate.OneDriveFingerprint};
             card.Attached(candidate,selected);
             if (spec.EndpointRequired)
             {
@@ -111,6 +116,7 @@ public partial class ProviderWindow : Window
                 UnknownTeraAccountException => "Não foi possível identificar a conta para isolar o cache. Tente em somente leitura.",
                 System.Net.Http.HttpRequestException => "Serviço inacessível. Confira a internet e o endereço.",
                 TimeoutException or TaskCanceledException => spec.Type=="terabox" ? "QR expirado. Gere outro código e confirme no celular." : "Tempo esgotado. Confira a conexão e tente novamente.",
+                OneDriveMismatchException => "Esta unidade está vinculada a outro OneDrive. Use a conta original ou adicione uma nova unidade.",
                 UnauthorizedAccessException => "O provedor não confirmou o acesso.",
                 _ => "Falha ao montar. Confira a autorização, a letra e a conexão com o serviço."
             };

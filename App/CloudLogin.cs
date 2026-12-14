@@ -16,13 +16,12 @@ static class CloudLogin
         foreach (var k in cfg.Environment.Keys.Where(k => k.StartsWith("RCLONE_", StringComparison.OrdinalIgnoreCase)).ToArray()) cfg.Environment.Remove(k);
         foreach (var arg in args) cfg.ArgumentList.Add(arg);
         cfg.ArgumentList.Add("--config"); cfg.ArgumentList.Add("NUL");
-        cfg.Environment["RCLONE_ONEDRIVE_ACCESS_SCOPES"] = "Files.Read offline_access";
         return cfg;
     }
     static async Task<string> Microsoft(string exe,CancellationToken ct, bool write)
     {
         var cfg = Config(exe,"authorize", "onedrive", "--auth-no-open-browser");
-        if (write) cfg.Environment["RCLONE_ONEDRIVE_ACCESS_SCOPES"]="Files.ReadWrite offline_access";
+        cfg.Environment["RCLONE_ONEDRIVE_ACCESS_SCOPES"]=Core.OneDriveConsent.Scopes(write);
         cfg.RedirectStandardOutput = true;
         using var p = Process.Start(cfg)!;
         var result = p.StandardOutput.ReadToEndAsync();
@@ -35,10 +34,7 @@ static class CloudLogin
             {
                 try
                 {
-                    var browser = new ProcessStartInfo("chrome.exe") { UseShellExecute = true };
-                    browser.ArgumentList.Add("--new-window");
-                    browser.ArgumentList.Add(match.Value);
-                    Process.Start(browser);
+                    Process.Start(new ProcessStartInfo(match.Value) { UseShellExecute = true });
 
                 }
                 catch (Exception) { if (!p.HasExited) p.Kill(); }

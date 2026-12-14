@@ -4,6 +4,7 @@ public sealed record UnitProfile(string Id,string Type,string Name,char Letter,b
     string Address="",string User="",string Bucket="",string Region="",string Certificate="",bool ReadCache=false,
     int Bandwidth=0,int Buffer=3,string[]? FolderIds=null,string[]? FolderNames=null,int AccessVersion=0,string? GoogleIdentity=null)
 {
+    public string? OneDriveFingerprint { get; init; }
     public bool ResumeOnOpen { get; init; }
     public string? ResumeGoogle { get; init; }
 
