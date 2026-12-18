@@ -6,8 +6,9 @@ namespace FraDrive;
 
 static class UnitStore
 {
-    static readonly string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FraDrive2");
-    static readonly string Catalog=Path.Combine(Home,"units.bin");
+    internal static string? LabHome { get; set; }
+    internal static string Home=>LabHome??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FraDrive2");
+    static string Catalog=>Path.Combine(Home,"units.bin");
     internal static string Client(UnitProfile p)=>p.Id switch {
         "primary"=>DriveAccount.Primary,"secondary"=>DriveAccount.Secondary,
         _=>Path.Combine(Home,"Google",p.Id+".dpapi")};

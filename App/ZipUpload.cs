@@ -19,6 +19,7 @@ public partial class ProviderCard
     CancellationTokenSource? sending;
     async void SendZip(object sender,RoutedEventArgs e)
     {
+        if(Spec.Type=="mega"){SendMegaDirect();return;} if(Spec.Type=="terabox"){await SendTera();return;}
         if (sending!=null)
         {
             if(MessageBox.Show(Host,"Interromper o envio ou a conferência? O original será mantido. Confira o destino antes de tentar de novo.",
@@ -48,10 +49,12 @@ public partial class ProviderCard
             }),cancel.Token);
             message="ZIP enviado e conferido (tamanho e MD5).";
         }
-        catch(OperationCanceledException) when(cancel.IsCancellationRequested){message="Operação cancelada. Confira o destino.";}
+        catch(OperationCanceledException) when(cancel.IsCancellationRequested){message="Operação cancelada. O envio provisório pode aparecer como .fradrive-incomplete-. Preserve o original.";}
+        catch(InsufficientCloudSpaceException){message="Envio não iniciado. Falta espaço no Google Drive para este ZIP.";}
+        catch(UnknownCloudSpaceException){message="Envio não iniciado. Não foi possível verificar o espaço livre no Google Drive.";}
         catch(InvalidDataException){message="ZIP vazio, incompleto ou inválido. Aguarde o fim da compactação.";}
         catch(InvalidOperationException){message="Escolha o ZIP fora da unidade montada e confira a conexão.";}
-        catch {message="Envio ou integridade sem confirmação. Confira a origem, o espaço e a pasta de destino antes de tentar outra vez.";}
+        catch {message="Envio ou integridade sem confirmação. Preserve o original. Arquivos .fradrive-incomplete- ainda não foram publicados com o nome final. Confira a pasta antes de tentar outra vez.";}
         finally
         {
             busy=false;

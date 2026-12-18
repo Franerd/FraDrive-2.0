@@ -9,9 +9,13 @@ internal sealed class EngineLease : IDisposable
     internal static readonly Dictionary<string,string> Hashes = new()
     {
         ["rclone.exe"]=EngineChecks.WindowsX64Hash,
+        ["fdqueue.exe"]="FF0F3D2ADFE1614412333AA4A3D0ECE0224F12CBCD224DF28B26491091C198A5",
+        ["MegaMotor.exe"]="7DD6739A237D930C45455B3B419CD4921649B01BC3064DCA7C6D2918812511E8",
+        ["fdprotected.exe"]="BFD8F3F44694858D95EE8574721479F38B7D5F69C174F7737A8E5EC6C0B4BE15",
         ["fdnames.exe"]="093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40",
         ["tera.exe"]="01595DD5F971772070D7D007F6A3B9D30EE66F9660ADCDECAC9F4FE1BC765E07",
-        ["TeraMotor.exe"]="34A669BE0853734EB6BE51B7C6E7D9741CAD3040261DF17F6F39B2ED4ED2FD80"
+        ["TeraMotor.exe"]="A005BC466505AFE8B2E834F0148C9FD3A0901E92E5B6081A047BE02FA8A176CD",
+        ["TeraDirect.exe"]="E82C96118BA9AFB9100E5363F2EE3B67270D0428BB55C0C8332D7A766D9A5D1C"
     };
     static readonly string RuntimeDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FraDrive2","Engines");
     static readonly Dictionary<string,EngineLease> active=new();
@@ -20,6 +24,7 @@ internal sealed class EngineLease : IDisposable
     readonly bool temporary;
     int users;
     internal string FileName => guard.Name;
+    internal string EngineName => name;
 
     static void Delete(string path)
     {
@@ -126,6 +131,11 @@ sealed partial class MountEngine
     EngineLease? lease;
     async Task<string> EnginePath(string name)
     {
+        if (lease != null && lease.EngineName != name)
+        {
+            if (Alive) throw new InvalidOperationException("Motor em uso");
+            lease.Dispose(); lease=null;
+        }
         lease ??= await Task.Run(()=>EngineLease.Open(name));
         return lease.FileName;
     }

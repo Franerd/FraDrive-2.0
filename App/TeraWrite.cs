@@ -34,6 +34,13 @@ sealed partial class MountEngine
     async Task StartTeraWrite(ProcessStartInfo cfg,char letter,Action<string> status,string account,CancellationToken ct)
     {
         var cache=VolumeAccess.TeraRootCache(account);
+        ConfigureTeraDirect(cfg,account,cache);
+        try {await MountTeraQueue(cfg,letter,status,cache,"lab:",ct);}
+        catch {ClearTeraDirect();throw;}
+    }
+
+    async Task MountTeraQueue(ProcessStartInfo cfg,char letter,Action<string> status,string cache,string remote,CancellationToken ct)
+    {
         Directory.CreateDirectory(cache);
         ct.ThrowIfCancellationRequested();
         if(Environment.GetLogicalDrives().Contains(Root)) throw new IOException();
@@ -41,7 +48,7 @@ sealed partial class MountEngine
         cacheLock=new FileStream(Path.Combine(cache,"session.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         cfg.RedirectStandardOutput=false;
         cfg.ArgumentList.Clear();
-        foreach(var arg in new[]{"mount","lab:",Root[..2],"--config","NUL","--network-mode","--volname",
+        foreach(var arg in new[]{"mount",remote,Root[..2],"--config","NUL","--network-mode","--volname",
             @"\\FraDrive\TeraBox "+letter,"--rc","--rc-addr","127.0.0.1:0","--log-level","INFO","--cache-dir",cache,
             "--dir-cache-time","5s","--vfs-write-back","1s","--vfs-cache-mode","writes","--timeout","25s"})
             cfg.ArgumentList.Add(arg);

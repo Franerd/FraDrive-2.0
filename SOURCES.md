@@ -1,6 +1,10 @@
 # Fontes do FraDrive sob GPLv3
 
-[Versão estável 2.0.0.23](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.23) · Baixe FraDrive-2.0.0.23-source.zip e confira SHA256SUMS.txt na mesma página.
+[Versão estável 2.0.0.24](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.24) · Baixe FraDrive-2.0.0.24-source.zip e confira SHA256SUMS.txt na mesma página.
+
+SHA-256 da fonte .24: `d039ed46ffa4a1fb1ecce46255fc5a928f89417791b9920e36ff4f89576fbeae`.
+
+- [2.0.0.23](https://github.com/Franerd/FraDrive-2.0/releases/download/v2.0.0.23/FraDrive-2.0.0.23-source.zip) · SHA-256 `c72322e38e1335c53a02543d7ec68c1d5011f409acd945c4237d6b8d9a103622`
 
 [Como compilar](BUILD.md) · [Licença](LICENSE.md)
 

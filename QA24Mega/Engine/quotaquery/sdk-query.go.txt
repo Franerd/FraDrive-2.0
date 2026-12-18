@@ -1,0 +1,36 @@
+package mega
+
+import (
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+)
+
+// QA-only query. Return just the numeric response, not session data.
+// Mirrors MEGA SDK CommandQueryTransferQuota: a=qbq,s=extraSize.
+func (m *Mega) FraQAQueryTransferQuota(size int64) (int, error) {
+	if size <= 0 {
+		return 0, errors.New("invalid query size")
+	}
+	req, e := json.Marshal([]map[string]any{{"a": "qbq", "s": size}})
+	if e != nil {
+		return 0, e
+	}
+	buf, e := m.api_request(req)
+	if errors.Is(e, ETRANSFERLIMIT) {
+		return 0, e
+	}
+	var answer []json.RawMessage
+	value := strings.TrimSpace(string(buf))
+	if json.Unmarshal(buf, &answer) == nil && len(answer) == 1 {
+		value = strings.TrimSpace(string(answer[0]))
+	}
+	// A positive numeric code can arrive with the SDK's generic parseError.
+	// Only an actual integer is accepted; null, other JSON and missing responses fail closed.
+	code, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, errors.New("unknown quota response")
+	}
+	return code, nil
+}

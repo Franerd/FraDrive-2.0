@@ -32,7 +32,7 @@ public partial class Dashboard
             var mounted=extras.Where(c=>c.Mounted).ToArray();
             IsEnabled=false;
             if(standard && !readOnlyCatalog && mounted.Length>0)
-                UnitStore.Save(extras.Select(c=>c.Profile.RememberMount(c.Mounted,c.CurrentEngine?.GoogleRenewal)).ToList());
+                UnitStore.Save(extras.Select(c=>c.Profile.Type=="mega"?c.Profile:c.Profile.RememberMount(c.Mounted,c.CurrentEngine?.GoogleRenewal)).ToList());
             Hide();
             Waiting("Desmontando unidades");
             int cycles=0;
@@ -64,7 +64,7 @@ public partial class Dashboard
 
     async Task RestoreSession()
     {
-        var pending=extras.Select(c=>(card:c,p:c.Profile)).Where(t=>t.p.ResumeOnOpen).ToArray();
+        var pending=extras.Select(c=>(card:c,p:c.Profile)).Where(t=>t.p.ResumeOnOpen && t.p.Type!="mega").ToArray();
         if(pending.Length==0)return;
         restoring=true;
         IsEnabled=false;

@@ -1,0 +1,132 @@
+diff --git a/backend/terabox/api.go b/backend/terabox/api.go
+index b4d14cc..9d15262 100644
+--- a/backend/terabox/api.go
++++ b/backend/terabox/api.go
+@@ -166,20 +166,20 @@ retry:
+ }
+ 
+ func (f *Fs) apiJsToken(ctx context.Context) error {
+-	res, err := f.client.Call(ctx, &rest.Opts{Method: http.MethodGet})
++	res, err := f.client.Call(ctx, &rest.Opts{Method: http.MethodGet, Path: "/main"})
+ 	if err != nil {
+ 		return err
+ 	}
+ 
+ 	defer func() { _ = res.Body.Close() }()
+-	body, err := io.ReadAll(res.Body)
++	body, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+ 	if err != nil {
+ 		return err
+ 	}
+ 
+ 	jsToken := getStrBetween(string(body), "`function%20fn%28a%29%7Bwindow.jsToken%20%3D%20a%7D%3Bfn%28%22", "%22%29`")
+ 	if jsToken == "" {
+-		debug(f.opt, 1, "jsToken not found, body: %s", string(body))
++		debug(f.opt, 1, "missing session metadata in /main")
+ 		return fmt.Errorf("jsToken not found")
+ 	}
+ 
+diff --git a/backend/terabox/terabox.go b/backend/terabox/terabox.go
+index 845c9ec..70ebd63 100644
+--- a/backend/terabox/terabox.go
++++ b/backend/terabox/terabox.go
+@@ -124,6 +124,12 @@ type Options struct {
+ //
+ 
+ // Fs is the interface a cloud storage system must provide
++type fraCreateKey struct{}
++
++func (f *Fs) FraTeraCreate(ctx context.Context) context.Context {
++	return context.WithValue(ctx, fraCreateKey{}, true)
++}
++
+ type Fs struct {
+ 	root     string
+ 	name     string
+@@ -374,6 +380,15 @@ func (f *Fs) NewObject(ctx context.Context, remote string) (fs.Object, error) {
+ // will return the object and the error, otherwise will return
+ // nil and the error
+ func (f *Fs) Put(ctx context.Context, in io.Reader, src fs.ObjectInfo, options ...fs.OpenOption) (fs.Object, error) {
++	if ctx.Value(fraCreateKey{}) == true {
++		// Never upgrade a queued create to Update. rtype=0 enforces this at commit too.
++		if _, err := f.NewObject(ctx, src.Remote()); err == nil {
++			return nil, fmt.Errorf("FraDrive create conflict")
++		} else if err != fs.ErrorObjectNotFound {
++			return nil, err
++		}
++		return f.PutUnchecked(ctx, in, src, options...)
++	}
+ 	debug(f.opt, 1, "Put %p; %+v; %+v;", in, src, options)
+ 
+ 	if src.Size() < 0 {
+diff --git a/vfs/vfscache/item.go b/vfs/vfscache/item.go
+index 66b0756..09b6dbf 100644
+--- a/vfs/vfscache/item.go
++++ b/vfs/vfscache/item.go
+@@ -75,12 +75,13 @@ type Item struct {
+ 
+ // Info is persisted to backing store
+ type Info struct {
+-	ModTime     time.Time     // last time file was modified
+-	ATime       time.Time     // last time file was accessed
+-	Size        int64         // size of the file
+-	Rs          ranges.Ranges // which parts of the file are present
+-	Fingerprint string        // fingerprint of remote object
+-	Dirty       bool          // set if the backing file has been modified
++	FraCreateOnly bool          `json:",omitempty"`
++	ModTime       time.Time     // last time file was modified
++	ATime         time.Time     // last time file was accessed
++	Size          int64         // size of the file
++	Rs            ranges.Ranges // which parts of the file are present
++	Fingerprint   string        // fingerprint of remote object
++	Dirty         bool          // set if the backing file has been modified
+ }
+ 
+ // Items are a slice of *Item ordered by ATime
+@@ -440,6 +441,11 @@ func (item *Item) _dirty() {
+ 		item.mu.Lock()
+ 	}
+ 	if !item.info.Dirty {
++		if _, ok := item.c.fremote.(interface {
++			FraTeraCreate(context.Context) context.Context
++		}); ok {
++			item.info.FraCreateOnly = item.o == nil && item.info.Fingerprint == ""
++		}
+ 		item.info.Dirty = true
+ 		err := item._save()
+ 		if err != nil {
+@@ -651,6 +657,16 @@ func (item *Item) _store(ctx context.Context, storeFn StoreFn) (err error) {
+ 	// Object has disappeared if cacheObj == nil
+ 	if cacheObj != nil {
+ 		o, name := item.o, item.name
++		if item.info.FraCreateOnly {
++			f, ok := item.c.fremote.(interface {
++				FraTeraCreate(context.Context) context.Context
++			})
++			if !ok {
++				return fmt.Errorf("unexpected create-only backend")
++			}
++			ctx = f.FraTeraCreate(ctx)
++			o = nil
++		}
+ 		unlockMutexForCall(&item.mu, func() {
+ 			o, err = operations.Copy(ctx, item.c.fremote, o, name, cacheObj)
+ 		})
+@@ -677,6 +693,7 @@ func (item *Item) _store(ctx context.Context, storeFn StoreFn) (err error) {
+ 		item.mu.Lock()
+ 	}
+ 
++	item.info.FraCreateOnly = false
+ 	// Show item is clean and is eligible for cache removal
+ 	item.info.Dirty = false
+ 	err = item._save()
+@@ -898,6 +915,9 @@ func (item *Item) reload(ctx context.Context) error {
+ //
+ // call with lock held
+ func (item *Item) _checkObject(o fs.Object) error {
++	if item.info.Dirty && item.info.FraCreateOnly {
++		o = nil
++	}
+ 	if o == nil {
+ 		if item.info.Fingerprint != "" {
+ 			// no remote object && local object

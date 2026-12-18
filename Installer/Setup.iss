@@ -1,5 +1,5 @@
 ﻿#ifndef Version
-#define Version "2.0.0.23"
+#define Version "2.0.0.24"
 #endif
 [Setup]
 AppId=FraDrive.Desktop.v2

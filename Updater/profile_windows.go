@@ -22,7 +22,7 @@ func ownedFile(rel string) bool {
 		if p[0] == "fradrive2dev" {
 			return p[1] == "google.oauth.json" || p[1] == "google-1.dpapi" || p[1] == "google-2.dpapi"
 		}
-		return p[0] == "fradrive2" && (p[1] == "units.bin" || p[1] == "updates.disabled")
+		return p[0] == "fradrive2" && (p[1] == "units.bin" || p[1] == "updates.disabled" || p[1] == "queue-v1.json")
 	case 3:
 		if p[0] == "fradrive2dev" {
 			return p[1] == "sessions" && strings.HasSuffix(p[2], ".dpapi") && hexName(strings.TrimSuffix(p[2], ".dpapi"), 64)
@@ -37,7 +37,7 @@ func ownedFile(rel string) bool {
 			return p[2] == "webdav.bin" || p[2] == "s3.bin" || strings.HasSuffix(p[2], ".bin") && hexName(strings.TrimSuffix(p[2], ".bin"), 32)
 		case "engines":
 			id, name, _ := strings.Cut(p[2], "-")
-			return hexName(id, 32) && (name == "rclone.exe" || name == "fdnames.exe" || name == "tera.exe" || name == "teramotor.exe")
+			return hexName(id, 32) && (name == "rclone.exe" || name == "fdnames.exe" || name == "tera.exe" || name == "teramotor.exe" || name == "fdprotected.exe" || name == "fdqueue.exe" || name == "megamotor.exe" || name == "teradirect.exe")
 		}
 	}
 	if len(p) < 5 || p[0] != "fradrive2" || p[1] != "cache" || !hexName(p[3], 64) {
@@ -104,6 +104,11 @@ func purgeProfile(home string) error {
 			}
 			if d.IsDir() {
 				dirs = append(dirs, rel)
+			} else if parts := strings.Split(strings.ToLower(filepath.ToSlash(rel)), "/"); len(parts) >= 5 && parts[0] == "fradrive2" && parts[1] == "cache" && parts[2] == "drive" && parts[4] == "protected-v1" {
+				if len(parts) != 6 || !hexName(parts[3], 64) || !confirmedJournal(full) {
+					return invalid
+				}
+				files = append(files, rel)
 			} else if ownedFile(rel) {
 				files = append(files, rel)
 			}

@@ -59,7 +59,9 @@ public partial class ProviderCard : UserControl
         ProviderGear.IsEnabled = !Active;
         ProviderSwitch.IsEnabled = !busy && dialog == null;
         OpenButton.IsEnabled = Mounted && !busy;
-        ZipButton.Visibility = Spec.Type=="drive" && engine?.Writable==true ? Visibility.Visible : Visibility.Collapsed;
+        ZipButton.Visibility = (Spec.Type=="drive" && engine?.Writable==true || Spec.Type=="terabox" && engine?.TeraDirectAvailable==true || Spec.Type=="mega" && engine?.MegaDirectAvailable==true) ? Visibility.Visible : Visibility.Collapsed;
+        ZipButton.Content=Spec.Type=="mega" ? "Envios MEGA" : Spec.Type=="terabox" ? (engine?.TeraDirectPending==true ? "Retomar envio" : engine?.TeraDirectSuspended==true ? "Enviar / retomar" : "Enviar arquivo") : "Enviar ZIP";
+        ZipButton.ToolTip=Spec.Type=="mega" ? "Envio direto experimental e retomada (4 GiB); o Explorador usa fila" : Spec.Type=="terabox" ? "Envio protegido de arquivo local até 4 GiB; cópia comum usa fila" : "Enviar ZIP sem cache integral";
         ZipButton.IsEnabled = !busy || sending!=null;
         Quota.Text = Mounted ? "Capacidade não informada" : "Capacidade ao conectar";
         Usage.Value = 0;
@@ -67,7 +69,7 @@ public partial class ProviderCard : UserControl
     }
     internal void Configure(object sender, RoutedEventArgs e)
     {
-        if (Active) return;
+        if (Active) return; MegaManual();
         resume=false;
         if(Spec.Type=="drive"){Host.OpenGoogle(this);return;}
         if(Spec.Type=="mega")
@@ -89,7 +91,7 @@ public partial class ProviderCard : UserControl
     internal void Attached(MountEngine current,string selected)
     {
         resume=false;
-        engine=current;
+        engine=current; MegaAttached(current);
         Preferred=selected;
         Profile=Profile with {Letter=selected[0],Write=current.Writable,AccessVersion=1};
         Host.Persist();
@@ -120,7 +122,7 @@ public partial class ProviderCard : UserControl
         if (engine == null || busy) return;
         busy = true;
         Refresh();
-        try { await engine.Stop(exiting ? null : text=>MessageBox.Show(Window.GetWindow(this),text,"FraDrive • "+Spec.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); engine=null; Uploads=0; Speed=0; Changed?.Invoke(Profile.Name+" desmontado"); }
+        try { await engine.Stop(exiting ? null : text=>MessageBox.Show(Window.GetWindow(this),text,"FraDrive • "+Spec.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); if(engine.TakeWarning())Host.WarnDirect(engine.Warning); engine=null; MegaDetached(exiting); Uploads=0; Speed=0; Changed?.Invoke(Profile.Name+" desmontado"); }
         catch (OperationCanceledException) { if(exiting)return; Changed?.Invoke("Desmontagem cancelada • "+Spec.Name); }
         catch (InvalidOperationException) { Changed?.Invoke(Profile.Name+" com leitura em andamento"); }
         catch { Changed?.Invoke("Confira a desmontagem de "+Spec.Name); }
@@ -129,7 +131,7 @@ public partial class ProviderCard : UserControl
 
     bool resume;
     DateTime retry;
-    internal void Resume() => resume = Spec.EndpointRequired && Reconnect.Exists(Profile.Id);
+    internal void Resume(){resume=Spec.EndpointRequired && Reconnect.Exists(Profile.Id);ResumeMega();}
     internal void Forget()
     {
         if (!Spec.EndpointRequired) return;
@@ -189,6 +191,7 @@ public partial class ProviderCard : UserControl
 
     internal async Task Poll()
     {
+        if(Spec.Type=="mega" && await PollMega())return;
         if (resume && !Active && DateTime.UtcNow >= retry) { await Restore(); return; }
         if (engine is not { } current || polling || busy) return;
         if (!current.Alive)
@@ -200,14 +203,17 @@ public partial class ProviderCard : UserControl
         polling=true;
         try
         {
+            await current.CheckDestination();
+            if(engine==current && !busy && current.TakeWarning())Host.WarnDirect(current.Warning);
             var a = await current.Stats();
             var pending = await current.Pending(displayOnly:true);
             if (engine == current && !busy)
             {
                 Speed = a.Count > 0 ? a.Speed : 0;
                 Uploads = pending.Count;
-                Location.Text = pending.Errors>0 ? "Erro de envio • confira a fila" :
-                    pending.Count>0 ? "Enviando • "+pending.File : Profile.Name==Spec.Name?Spec.Caption:Spec.Name+" · "+Spec.Caption;
+                Location.Text = (Spec.Type=="mega"?current.MegaTransferNotice:null) ?? (current.DirectFailure ? current.Warning :
+                    pending.Errors>0 ? "Erro de envio • confira a fila" :
+                    pending.Count>0 ? (current.Streaming ? "Em trânsito • " : "Enviando • ")+pending.File : current.Streaming ? current.RouteText : Profile.Name==Spec.Name?Spec.Caption:Spec.Name+" · "+Spec.Caption);
             }
         }
         catch { if(engine==current){ Speed=0; Location.Text="Sem resposta do motor • confira a conexão"; } }

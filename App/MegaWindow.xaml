@@ -25,8 +25,10 @@
     <PasswordBox AutomationProperties.Name="Senha" x:Name="Password" Padding="6"/>
     <Label Target="{Binding ElementName=Otp}">Código de dois _fatores, se ativado</Label>
     <PasswordBox AutomationProperties.Name="Código de verificação" x:Name="Otp" Padding="6" MaxLength="6"/>
+    <CheckBox x:Name="RememberSession" Content="Guardar sess&#227;o protegida neste Windows" Margin="0,12,0,4" />
+    <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}">Permite remontar ao abrir o FraDrive. Senha e 2FA n&#227;o s&#227;o guardados. Desmarque ao autenticar novamente para n&#227;o guardar a sess&#227;o.</TextBlock>
    </StackPanel>
-   <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="#A5B6D2" Margin="0,16" MinHeight="48">O rclone oficial fará o login. O FraDrive não salva sua senha. Ao desmontar, a sessão local será encerrada.</TextBlock>
+   <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="#A5B6D2" Margin="0,16" MinHeight="48">O motor protegido do MEGA fará o login. O FraDrive não salva sua senha. A sessão pode ser guardada neste perfil do Windows.</TextBlock>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
     <Button x:Name="Open" Click="Explore" Content="Abrir no Explorer" IsEnabled="False"/>
     <Button x:Name="Toggle" Margin="8,0,0,0" Click="Switch" Content="_Montar" IsDefault="True" Background="{StaticResource Prism}" Foreground="White"/>

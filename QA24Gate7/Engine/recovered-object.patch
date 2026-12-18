@@ -1,0 +1,135 @@
+diff --git a/vfs/vfs.go b/vfs/vfs.go
+index 2020bd1..c991d8c 100644
+--- a/vfs/vfs.go
++++ b/vfs/vfs.go
+@@ -375,7 +375,7 @@ func (vfs *VFS) SetCacheMode(cacheMode vfscommon.CacheMode) {
+ 	vfs.cache = nil
+ 	if cacheMode > vfscommon.CacheModeOff {
+ 		ctx, cancel := context.WithCancel(vfs.ctx)
+-		cache, err := vfscache.New(ctx, vfs.f, &vfs.Opt, vfs.AddVirtual)
++		cache, err := vfscache.New(ctx, vfs.f, &vfs.Opt, vfs.AddVirtual, vfs.prepareRecovered)
+ 		if err != nil {
+ 			fs.Errorf(nil, "Failed to create vfs cache - disabling: %v", err)
+ 			vfs.Opt.CacheMode = vfscommon.CacheModeOff
+@@ -930,6 +930,36 @@ func (vfs *VFS) WriteFile(name string, data []byte, perm os.FileMode) (err error
+ 	return err
+ }
+ 
++// Prepare the recovered VFS node before enqueuing writeback, so a successful
++// replay updates its real object just as a normal RW handle does.
++func (vfs *VFS) prepareRecovered(remote string, size int64) (vfscache.StoreFn, error) {
++	remote = strings.TrimRight(remote, "/")
++	var dir *Dir
++	var parent, leaf string
++	var err error
++	if vfs.f.Features().CanHaveEmptyDirectories {
++		dir, leaf, err = vfs.StatParent(remote)
++	} else {
++		parent, leaf = path.Split(remote)
++		dir, err = vfs.mkdirAll(parent, os.FileMode(vfs.Opt.DirPerms))
++	}
++	if err != nil {
++		return nil, err
++	}
++	dir.AddVirtual(leaf, size, false)
++	if vfs.Opt.Links {
++		leaf, _ = strings.CutSuffix(leaf, fs.LinkSuffix)
++	}
++	dir.mu.RLock()
++	node := dir.items[leaf]
++	dir.mu.RUnlock()
++	f, ok := node.(*File)
++	if !ok {
++		return nil, fmt.Errorf("recovered virtual file unavailable")
++	}
++	return f.setObject, nil
++}
++
+ // AddVirtual adds the object (file or dir) to the directory cache
+ //
+ // This is used by the vfs cache to insert objects that are uploading
+diff --git a/vfs/vfscache/cache.go b/vfs/vfscache/cache.go
+index ca79f22..fa8f29c 100644
+--- a/vfs/vfscache/cache.go
++++ b/vfs/vfscache/cache.go
+@@ -41,17 +41,18 @@ import (
+ // Cache opened files
+ type Cache struct {
+ 	// read only - no locking needed to read these
+-	ctx        context.Context      // context for cache lifetime
+-	fremote    fs.Fs                // fs for the remote we are caching
+-	fcache     fs.Fs                // fs for the cache directory
+-	fcacheMeta fs.Fs                // fs for the cache metadata directory
+-	opt        *vfscommon.Options   // vfs Options
+-	root       string               // root of the cache directory
+-	metaRoot   string               // root of the cache metadata directory
+-	hashType   hash.Type            // hash to use locally and remotely
+-	hashOption *fs.HashesOption     // corresponding OpenOption
+-	writeback  *writeback.WriteBack // holds Items for writeback
+-	avFn       AddVirtualFn         // if set, can be called to add dir entries
++	ctx           context.Context      // context for cache lifetime
++	fremote       fs.Fs                // fs for the remote we are caching
++	fcache        fs.Fs                // fs for the cache directory
++	fcacheMeta    fs.Fs                // fs for the cache metadata directory
++	opt           *vfscommon.Options   // vfs Options
++	root          string               // root of the cache directory
++	metaRoot      string               // root of the cache metadata directory
++	hashType      hash.Type            // hash to use locally and remotely
++	hashOption    *fs.HashesOption     // corresponding OpenOption
++	writeback     *writeback.WriteBack // holds Items for writeback
++	prepareReload PrepareReloadFn
++	avFn          AddVirtualFn // if set, can be called to add dir entries
+ 
+ 	mu            sync.Mutex       // protects the following variables
+ 	cond          sync.Cond        // cond lock for synchronous cache cleaning
+@@ -72,12 +73,13 @@ type Cache struct {
+ // This is used when reloading the Cache and uploading items need to
+ // go into the directory tree.
+ type AddVirtualFn func(remote string, size int64, isDir bool) error
++type PrepareReloadFn func(remote string, size int64) (StoreFn, error)
+ 
+ // New creates a new cache hierarchy for fremote
+ //
+ // This starts background goroutines which can be cancelled with the
+ // context passed in.
+-func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn) (*Cache, error) {
++func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVirtualFn, prepare ...PrepareReloadFn) (*Cache, error) {
+ 	// Get cache root path.
+ 	// We need it in two variants: OS path as an absolute path with UNC prefix,
+ 	// OS-specific path separators, and encoded with OS-specific encoder. Standard path
+@@ -132,6 +134,9 @@ func New(ctx context.Context, fremote fs.Fs, opt *vfscommon.Options, avFn AddVir
+ 		avFn:       avFn,
+ 	}
+ 
++	if len(prepare) > 0 {
++		c.prepareReload = prepare[0]
++	}
+ 	// load in the cache and metadata off disk
+ 	err = c.reload(ctx)
+ 	if err != nil {
+diff --git a/vfs/vfscache/item.go b/vfs/vfscache/item.go
+index 66b0756..71a7dba 100644
+--- a/vfs/vfscache/item.go
++++ b/vfs/vfscache/item.go
+@@ -871,6 +871,21 @@ func (item *Item) reload(ctx context.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if item.c.prepareReload != nil {
++		// Add the virtual node before scheduling the upload. Writeback publishes
++		// the confirmed object to that same node before marking the cache clean.
++		size, sizeErr := item.GetSize()
++		if sizeErr != nil {
++			_ = item.Close(nil)
++			return sizeErr
++		}
++		fn, prepErr := item.c.prepareReload(item.name, size)
++		if prepErr != nil {
++			_ = item.Close(nil)
++			return prepErr
++		}
++		return item.Close(fn)
++	}
+ 	// close the file to execute the writeback if needed
+ 	err = item.Close(nil)
+ 	if err != nil {

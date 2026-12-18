@@ -1,0 +1,307 @@
+diff --git a/vfs/dir.go b/vfs/dir.go
+index d322c6a..2853d4b 100644
+--- a/vfs/dir.go
++++ b/vfs/dir.go
+@@ -1212,6 +1212,10 @@ func (d *Dir) RemoveName(name string) error {
+ //
+ // It returns EINVAL if newName isn't a single safe path element.
+ func (d *Dir) Rename(oldName, newName string, destDir *Dir) error {
++	// This opt-in route is for new copies. Prevent directory/name changes during confirmation.
++	if d.vfs.Opt.FraProtect {
++		return EPERM
++	}
+ 	// fs.Debugf(d, "BEFORE\n%s", d.dump())
+ 	if d.vfs.Opt.ReadOnly {
+ 		return EROFS
+diff --git a/vfs/file.go b/vfs/file.go
+index bfd5286..237bba7 100644
+--- a/vfs/file.go
++++ b/vfs/file.go
+@@ -221,6 +221,9 @@ func (f *File) applyPendingRename() {
+ // Otherwise it will queue the rename operation on the remote until no writers
+ // remain.
+ func (f *File) rename(ctx context.Context, destDir *Dir, newName string) error {
++	if f.VFS().Opt.FraProtect && f.activeWriters() != 0 {
++		return EPERM
++	}
+ 	f.mu.RLock()
+ 	d := f.d
+ 	oldPendingRenameFun := f.pendingRenameFun
+@@ -661,6 +664,16 @@ func (f *File) Sync() error {
+ 
+ // Remove the file
+ func (f *File) Remove() (err error) {
++	if f.VFS().Opt.FraProtect {
++		f.mu.RLock()
++		writers := append([]Handle(nil), f.writers...)
++		f.mu.RUnlock()
++		for _, writer := range writers {
++			if h, ok := writer.(*WriteFileHandle); ok && h.guard != nil {
++				_ = h.CloseWithError(errors.New("protected upload cancelled by unlink"))
++			}
++		}
++	}
+ 	defer log.Trace(f.Path(), "")("err=%v", &err)
+ 	f.mu.RLock()
+ 	d := f.d
+diff --git a/vfs/vfscommon/options.go b/vfs/vfscommon/options.go
+index 927fff6..199b073 100644
+--- a/vfs/vfscommon/options.go
++++ b/vfs/vfscommon/options.go
+@@ -183,6 +183,8 @@ func init() {
+ 
+ // Options is options for creating the vfs
+ type Options struct {
++	FraProtect         bool          // FraProtect enables per-file confirmation for new sequential writes
++	FraJournalDir      string        // FraJournalDir names the absolute private journal directory
+ 	NoSeek             bool          `config:"no_seek"`        // don't allow seeking if set
+ 	NoChecksum         bool          `config:"no_checksum"`    // don't check checksums if set
+ 	ReadOnly           bool          `config:"read_only"`      // if set VFS is read only
+diff --git a/vfs/write.go b/vfs/write.go
+index b370d14..33355e1 100644
+--- a/vfs/write.go
++++ b/vfs/write.go
+@@ -16,6 +16,8 @@ import (
+ 
+ // WriteFileHandle is an open for write handle on a File
+ type WriteFileHandle struct {
++	guard   *protectedWrite
++	pending map[int64][]byte
+ 	baseHandle
+ 	mu          sync.Mutex
+ 	cond        sync.Cond // cond lock for out of sequence writes
+@@ -51,6 +53,13 @@ func newWriteFileHandle(d *Dir, f *File, remote string, flags int) (*WriteFileHa
+ 		result: make(chan error, 1),
+ 		file:   f,
+ 	}
++	if d.vfs.Opt.FraProtect {
++		var err error
++		fh.guard, err = protectedNew(f, remote, flags)
++		if err != nil {
++			return nil, err
++		}
++	}
+ 	fh.ctx, fh.cancel = context.WithCancel(f.ctx)
+ 	fh.cond = sync.Cond{L: &fh.mu}
+ 	fh.file.addWriter(fh)
+@@ -91,12 +100,20 @@ func (fh *WriteFileHandle) openPending() (err error) {
+ 		}()
+ 		defer vfscommon.RecoverPanic(fh.remote, &err)
+ 		// NB Rcat deals with Stats.Transferring, etc.
+-		o, err = operations.Rcat(fh.ctx, fh.file.Fs(), fh.remote, pipeReader, time.Now(), nil)
++		uploadRemote := fh.remote
++		if fh.guard != nil {
++			uploadRemote = fh.guard.record.Temporary
++		}
++		o, err = operations.Rcat(fh.ctx, fh.file.Fs(), uploadRemote, pipeReader, time.Now(), nil)
+ 		if err != nil {
+ 			fs.Errorf(fh.remote, "WriteFileHandle.New Rcat failed: %v", err)
+ 		}
+ 	}()
+-	fh.file.setSize(0)
++	if fh.guard != nil && fh.guard.record.Expected >= 0 {
++		fh.file.setSize(fh.guard.record.Expected)
++	} else {
++		fh.file.setSize(0)
++	}
+ 	fh.truncated = true
+ 	fh.file.Dir().addObject(fh.file) // make sure the directory has this object in it now
+ 	fh.opened = true
+@@ -142,27 +159,113 @@ func (fh *WriteFileHandle) WriteAt(p []byte, off int64) (n int, err error) {
+ }
+ 
+ // Implementation of WriteAt - call with lock held
+-func (fh *WriteFileHandle) writeAt(p []byte, off int64) (n int, err error) {
++func (fh *WriteFileHandle) writeAt(p []byte, off int64) (int, error) {
++	g := fh.guard
++	if g == nil || fh.closed {
++		return fh.writeOrdered(p, off)
++	}
++	if g.failure != nil {
++		return 0, g.failure
++	}
++	size := g.record.Expected
++	length := int64(len(p))
++	if off < fh.offset || (size >= 0 && (off > size || length > size-off)) {
++		return 0, g.fail(ESPIPE)
++	}
++	if length == 0 {
++		return 0, nil
++	}
++	// Windows can submit adjacent writes in reverse order. Bound bytes and entries per handle.
++	for start, data := range fh.pending {
++		if off < start+int64(len(data)) && start < off+length {
++			return 0, g.fail(ESPIPE)
++		}
++	}
++	if off > fh.offset {
++		if size <= 0 || off+length-fh.offset > 16<<20 || len(fh.pending) >= 128 {
++			return 0, g.fail(ESPIPE)
++		}
++		if fh.pending == nil {
++			fh.pending = make(map[int64][]byte)
++		}
++		fh.pending[off] = append([]byte(nil), p...)
++		return len(p), nil
++	}
++	n, err := fh.writeOrdered(p, off)
++	if err != nil {
++		return n, g.fail(err)
++	}
++	for {
++		data, ok := fh.pending[fh.offset]
++		if !ok {
++			break
++		}
++		delete(fh.pending, fh.offset)
++		if _, err = fh.writeOrdered(data, fh.offset); err != nil {
++			return n, g.fail(err)
++		}
++	}
++	return n, nil
++}
++func (fh *WriteFileHandle) writeOrdered(p []byte, off int64) (n int, err error) {
+ 	// defer log.Trace(fh.remote, "len=%d off=%d", len(p), off)("n=%d, fh.off=%d, err=%v", &n, &fh.offset, &err)
+ 	if fh.closed {
+ 		fs.Errorf(fh.remote, "WriteFileHandle.Write: error: %v", EBADF)
+ 		return 0, ECLOSED
+ 	}
++	if fh.guard != nil {
++		if fh.guard.failure != nil {
++			return 0, fh.guard.failure
++		}
++		expected := fh.guard.record.Expected
++		if off < 0 || (expected >= 0 && (off > expected || int64(len(p)) > expected-off)) {
++			return 0, fh.guard.fail(fmt.Errorf("protected write exceeds declared size"))
++		}
++	}
+ 	if fh.offset != off {
+ 		waitSequential("write", fh.remote, &fh.cond, time.Duration(fh.file.VFS().Opt.WriteWait), &fh.offset, off)
+ 	}
++	if fh.guard != nil {
++		if fh.guard.failure != nil {
++			return 0, fh.guard.failure
++		}
++		expected := fh.guard.record.Expected
++		if off < 0 || (expected >= 0 && (off > expected || int64(len(p)) > expected-off)) {
++			return 0, fh.guard.fail(fmt.Errorf("protected write exceeds declared size"))
++		}
++	}
+ 	if fh.offset != off {
+ 		fs.Errorf(fh.remote, "WriteFileHandle.Write: can't seek in file without --vfs-cache-mode >= writes")
++		if fh.guard != nil {
++			return 0, fh.guard.fail(ESPIPE)
++		}
+ 		return 0, ESPIPE
+ 	}
+ 	if err = fh.openPending(); err != nil {
+ 		return 0, err
+ 	}
+ 	fh.writeCalled = true
++	started := time.Now()
+ 	n, err = fh.pipeWriter.Write(p)
++	if fh.guard != nil {
++		fh.guard.record.PipeNs += time.Since(started).Nanoseconds()
++		fh.guard.record.Writes++
++	}
+ 	fh.offset += int64(n)
+-	fh.file.setSize(fh.offset)
++	visible := fh.offset
++	if fh.guard != nil && fh.guard.record.Expected > visible {
++		visible = fh.guard.record.Expected
++	}
++	fh.file.setSize(visible)
++	if fh.guard != nil {
++		if failure := fh.guard.accepted(p[:n], fh.offset); failure != nil {
++			return n, failure
++		}
++	}
+ 	if err != nil {
++		if fh.guard != nil {
++			fh.guard.fail(err)
++		}
+ 		fs.Errorf(fh.remote, "WriteFileHandle.Write error: %v", err)
+ 		return 0, err
+ 	}
+@@ -216,6 +319,13 @@ func (fh *WriteFileHandle) closeWithError(reason error) (err error) {
+ 		return ECLOSED
+ 	}
+ 	fh.closed = true
++	if fh.guard != nil {
++		if reason == nil {
++			reason = fh.guard.closeReason(fh.offset)
++		} else {
++			fh.guard.fail(reason)
++		}
++	}
+ 	// Release the upload context once the upload has finished
+ 	defer fh.cancel()
+ 	// leave writer open until file is transferred
+@@ -229,15 +339,35 @@ func (fh *WriteFileHandle) closeWithError(reason error) (err error) {
+ 	if err = fh.openPending(); err != nil {
+ 		return err
+ 	}
++	if fh.guard != nil && reason != nil && !fh.opened {
++		return reason
++	}
+ 	writeCloseErr := fh.pipeWriter.CloseWithError(reason)
+ 	err = <-fh.result
++	if err == nil && fh.guard != nil {
++		if reason != nil {
++			err = reason
++		} else {
++			fh.o, err = fh.guard.promote(fh.ctx, fh.file.Fs())
++		}
++	}
++	if err != nil && fh.guard != nil {
++		// Preserve the original write error when cancellation follows.
++		if fh.guard.record.State != "uncertain" && fh.guard.record.State != "confirmed" {
++			fh.guard.fail(err)
++		}
++	}
+ 	if err == nil {
+ 		fh.file.setObject(fh.o)
+ 		err = writeCloseErr
+ 	} else {
+ 		if fh.file.getObject() == nil {
+ 			// Remove vfs file entry when no object is present
+-			_ = fh.file.Remove()
++			if fh.guard != nil {
++				fh.file.Dir().delObject(fh.file.Name())
++			} else {
++				_ = fh.file.Remove()
++			}
+ 		}
+ 		if reason != nil {
+ 			// The upload's own error is usually just the cancellation
+@@ -302,13 +432,16 @@ func (fh *WriteFileHandle) Flush() error {
+ 	fh.mu.Lock()
+ 	defer fh.mu.Unlock()
+ 	if fh.closed {
++		if fh.guard != nil && fh.guard.failure != nil {
++			return fh.guard.failure
++		}
+ 		fs.Debugf(fh.remote, "WriteFileHandle.Flush nothing to do")
+ 		return nil
+ 	}
+ 	// fs.Debugf(fh.remote, "WriteFileHandle.Flush")
+ 	// If Write hasn't been called then ignore the Flush - Release
+ 	// will pick it up
+-	if !fh.writeCalled {
++	if !fh.writeCalled && fh.guard == nil {
+ 		fs.Debugf(fh.remote, "WriteFileHandle.Flush unwritten handle, writing 0 bytes to avoid race conditions")
+ 		_, err := fh.writeAt([]byte{}, fh.offset)
+ 		return err
+@@ -355,6 +488,12 @@ func (fh *WriteFileHandle) Truncate(size int64) (err error) {
+ 	// defer log.Trace(fh.remote, "size=%d", size)("err=%v", &err)
+ 	fh.mu.Lock()
+ 	defer fh.mu.Unlock()
++	if fh.guard != nil {
++		if err = fh.guard.truncate(size, fh.offset); err == nil {
++			fh.file.setSize(size)
++		}
++		return err
++	}
+ 	if size != fh.offset {
+ 		fs.Errorf(fh.remote, "WriteFileHandle: Truncate: Can't change size without --vfs-cache-mode >= writes")
+ 		return EPERM

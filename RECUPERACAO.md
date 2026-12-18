@@ -1,6 +1,6 @@
-# FraDrive 2.0.0.23 · Instalação e recuperação pessoal
+# FraDrive 2.0.0.24 · Instalação e recuperação pessoal
 
-[Pacote de referência](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.23) · [Site](https://fradrive.fracommander.uk/#instalar)
+[Pacote de referência](https://github.com/Franerd/FraDrive-2.0/releases/tag/v2.0.0.24) · [Site](https://fradrive.fracommander.uk/#instalar)
 
 ## Instalar ou atualizar
 
@@ -11,14 +11,14 @@
 5. Na primeira abertura, confira a conta e a letra em leitura. Habilite escrita apenas quando necessário. No Google Drive com escrita, o acesso pode abranger toda a unidade. Para um ZIP grande use **Enviar ZIP**, mantenha a origem disponível e aguarde a conferência final.
 
 ```powershell
-Get-FileHash .\FraDrive-2.0.0.23-Windows-x64.zip -Algorithm SHA256
-Get-FileHash .\FraDrive-2.0.0.23-Windows-x64.exe -Algorithm SHA256
+Get-FileHash .\FraDrive-2.0.0.24-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\FraDrive-2.0.0.24-Windows-x64.exe -Algorithm SHA256
 ```
 
 | Arquivo | SHA-256 |
 |---|---|
-| ZIP | `E47711F8886CBF281ABEC28A2E500EEB82D4ACA0812B496486911B0BC0E07E20` |
-| Instalador | `44B7F14EB0CBAB0BED1F19481E0E7C828B69BE657E9C674F3D8472327ACA61AB` |
+| ZIP | `0613FE37E44A526F1F2B73717DDCCC2057392FE35D50F19498EE756D77B2382A` |
+| Instalador | `8AFEA280EE90C4B8E648D4BED9F86020691C2D0B436E4BBD5449A6352604AE7F` |
 
 ## Se algo falhar
 
@@ -26,7 +26,7 @@ Get-FileHash .\FraDrive-2.0.0.23-Windows-x64.exe -Algorithm SHA256
 |---|---|
 | Unidade não voltou | Abra o painel, confira se a letra está livre e confirme a identidade antes de autorizar de novo. Não crie outro perfil por cima de uma fila pendente. |
 | Envio comum interrompido | Preserve a origem. Restabeleça a rede, confira a mesma conta e o mesmo modo. Deixe o FraDrive terminar a fila e compare o destino pelo provedor. Se houver erro, mantenha o cache intacto. |
-| Enviar ZIP interrompido | Confira a pasta exclusiva no Meu Drive. A retomada desse envio após encerrar o processo não é garantida. Verifique se o arquivo já existe e está íntegro antes de repetir. |
+| Enviar ZIP interrompido | Confira a pasta exclusiva no Meu Drive. A retomada no byte exato não é garantida; pode ser necessário retransmitir integralmente. Verifique se o arquivo já existe e está íntegro antes de repetir. |
 | Pouco espaço | Pause a entrada de novos arquivos. Feche editores e deixe os envios pendentes terminarem. Arquivos abertos ou pendentes podem exceder os limites de cache. |
 | Falha no instalador | Preserve o perfil e a instalação. Verifique os pré-requisitos e tente reinstalar a mesma versão verificada depois de resolver a fila. Não substitua manualmente arquivos da pasta do aplicativo. |
 

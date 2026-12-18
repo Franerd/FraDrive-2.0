@@ -575,7 +575,7 @@ public partial class Dashboard : Window
     {
         if (engine == null) return;
         timer.Stop();
-        try { await engine.Stop(text=>MessageBox.Show(this,text,"FraDrive • Google Drive",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); engine = null; googleUploads=0; GoogleMode.SelectedIndex=0; Letters(); Queue.Text = "Nenhuma leitura ativa"; Rate.Text = ""; Hint.Text = "Unidade desmontada. A sessão continua disponível."; }
+        try { await engine.Stop(text=>MessageBox.Show(this,text,"FraDrive • Google Drive",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); if(engine.TakeWarning())WarnDirect(engine.Warning); engine = null; googleUploads=0; GoogleMode.SelectedIndex=0; Letters(); Queue.Text = "Nenhuma leitura ativa"; Rate.Text = ""; Hint.Text = "Unidade desmontada. A sessão continua disponível."; }
         finally { if (engine != null) timer.Start(); }
     }
     void Explore(object sender, RoutedEventArgs e)
@@ -583,6 +583,12 @@ public partial class Dashboard : Window
         if (engine is not { Alive: true } || busy) return;
         try { Process.Start("explorer.exe", engine.Root); }
         catch { Hint.Text = "Não foi possível abrir o Explorer. Abra Este Computador."; }
+    }
+    internal void WarnDirect(string message)
+    {
+        Hint.Text=message;
+        LogEvent(message);
+        tray.ShowBalloonTip(8000,"FraDrive",message,Forms.ToolTipIcon.Warning);
     }
     async Task RefreshActivity()
     {
@@ -597,12 +603,14 @@ public partial class Dashboard : Window
                 Queue.Text = "Leitura interrompida"; Rate.Text = "";
                 Hint.Text = "O motor foi encerrado. Confira os arquivos abertos e monte novamente."; return;
             }
+            await m.CheckDestination();
+            if(engine==m && !busy && m.TakeWarning())WarnDirect(m.Warning);
             var a = await m.Stats();
             var pending = await m.Pending();
             if (busy || m != engine) return;
             googleSpeed = a.Count > 0 ? a.Speed : 0;
             googleUploads=pending.Count;
-            Queue.Text = pending.Errors>0 ? "Erro de envio no Google Drive" : pending.Count>0 ? "Enviando • "+pending.File : a.Count == 0 ? "Nenhuma transferência ativa" : $"{a.Count} em andamento   ·   {a.Name}";
+            Queue.Text = m.DirectFailure ? m.Warning : pending.Errors>0 ? "Erro de envio no Google Drive" : pending.Count>0 ? "Enviando • "+pending.File : a.Count == 0 ? "Nenhuma transferência ativa" : $"{a.Count} em andamento   ·   {a.Name}";
             Rate.Text = a.Count == 0 ? Size(a.Bytes) + " transferidos" : Size((long)a.Speed) + "/s";
         }
         catch { if (m == engine) Queue.Text = "Não foi possível consultar o motor. Tentando novamente…"; }

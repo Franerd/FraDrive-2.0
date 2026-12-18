@@ -1,13 +1,13 @@
 param([Parameter(Mandatory=$true)][string]$Engine,
       [Parameter(Mandatory=$true)][string]$Destination,
-      [string]$OfficialEngine,[string]$TeraEngine,[string]$TeraWriteEngine)
+      [string]$OfficialEngine,[string]$TeraEngine,[string]$TeraWriteEngine,[string]$ProtectedEngine,[string]$TeraDirectEngine,[string]$QueueEngine,[Parameter(Mandatory=$true)][string]$MegaEngine)
 $ErrorActionPreference='Stop'
 if((Get-FileHash -LiteralPath $Engine).Hash -ne '093EBA7E76C7309332B1A7ADBB40D9A5569FADC59BB00F21ECFE606A6D394A40'){
     throw 'Unexpected Google Drive engine'
 }
 if($TeraEngine){
     if(!$TeraWriteEngine){$TeraWriteEngine=Join-Path (Split-Path -Parent (Resolve-Path $TeraEngine).Path) 'teraqa.exe'}
-    if((Get-FileHash -LiteralPath $TeraWriteEngine).Hash -ne '34A669BE0853734EB6BE51B7C6E7D9741CAD3040261DF17F6F39B2ED4ED2FD80'){throw 'Unexpected TeraBox write connector'}
+    if((Get-FileHash -LiteralPath $TeraWriteEngine).Hash -ne 'A005BC466505AFE8B2E834F0148C9FD3A0901E92E5B6081A047BE02FA8A176CD'){throw 'Unexpected TeraBox write connector'}
 }
 if(Test-Path -LiteralPath $Destination){throw 'Use a new directory'}
 $official = if($OfficialEngine){$OfficialEngine}else{Join-Path (Split-Path -Parent $Engine) 'engine04\rclone.exe'}
@@ -35,3 +35,18 @@ if($TeraEngine){
     Copy-Item -LiteralPath $TeraWriteEngine -Destination (Join-Path $dest.FullName 'TeraMotor.exe')
     Copy-Item -LiteralPath $TeraEngine -Destination (Join-Path $dest.FullName 'tera.exe')
 }
+
+if($ProtectedEngine){
+    if((Get-FileHash -LiteralPath $ProtectedEngine).Hash -ne 'BFD8F3F44694858D95EE8574721479F38B7D5F69C174F7737A8E5EC6C0B4BE15'){
+        throw 'Unexpected protected upload engine'
+    }
+    Copy-Item -LiteralPath $ProtectedEngine -Destination (Join-Path $dest.FullName 'fdprotected.exe')
+}
+if($TeraDirectEngine){
+    if((Get-FileHash -LiteralPath $TeraDirectEngine).Hash -ne 'E82C96118BA9AFB9100E5363F2EE3B67270D0428BB55C0C8332D7A766D9A5D1C'){throw 'Unexpected direct TeraBox connector'}
+    Copy-Item -LiteralPath $TeraDirectEngine -Destination (Join-Path $dest.FullName 'TeraDirect.exe')
+}
+if((Get-FileHash -LiteralPath $MegaEngine).Hash -ne '7DD6739A237D930C45455B3B419CD4921649B01BC3064DCA7C6D2918812511E8'){throw 'Unexpected protected MEGA engine'}
+Copy-Item -LiteralPath $MegaEngine -Destination (Join-Path $dest.FullName 'MegaMotor.exe')
+
+if($QueueEngine){if((Get-FileHash -LiteralPath $QueueEngine).Hash -ne 'FF0F3D2ADFE1614412333AA4A3D0ECE0224F12CBCD224DF28B26491091C198A5'){throw 'Unexpected S3 queue engine'};Copy-Item -LiteralPath $QueueEngine -Destination (Join-Path $dest.FullName 'fdqueue.exe')}

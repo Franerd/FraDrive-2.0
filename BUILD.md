@@ -25,11 +25,11 @@ Execute em uma pasta de trabalho nova. Prepare os quatro motores externos nas ve
 - Para fdnames.exe, em um clone limpo do rclone na revisão indicada, execute `.\GoogleLab\Engine\Build.ps1 -Source C:\Lab\rclone` com Go 1.26.0. O script aplica names.patch.
 - Para os conectores TeraBox, consulte a [revisão do projeto comunitário](https://github.com/mill-master/rclone-terabox/tree/38482fe6bdabae350c627a43d3a4f57691bfb725). Consulte as [instruções de recompilação e os avisos](Avisos14/README.md). As variantes portáteis de desenvolvimento têm hashes diferentes dos binários históricos.
 
-Exemplo para 2.0.0.23, com o Inno Setup e os motores já preparados:
+Exemplo para 2.0.0.24, com o Inno Setup e os motores já preparados:
 
 ```powershell
 .\App\StageLab.ps1 -Engine C:\Lab\fdnames.exe -OfficialEngine C:\Lab\rclone.exe -TeraEngine C:\Lab\tera.exe -TeraWriteEngine C:\Lab\TeraMotor.exe -Destination C:\Lab\Stage
-.\Installer\Build.ps1 -Stage C:\Lab\Stage -Compiler "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" -Destination C:\Lab\Setup -Version 2.0.0.23
+.\Installer\Build.ps1 -Stage C:\Lab\Stage -Compiler "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" -Destination C:\Lab\Setup -Version 2.0.0.24
 ```
 
 Ajuste o número para a versão escolhida. O instalador gerado localmente não tem promessa de identidade binária com o piloto. Em distribuições, inclua os termos GPLv3, as fontes correspondentes, os avisos e as fontes exigidas pelos componentes externos. Nunca inclua sessões, dados de usuários, credenciais ou chaves de assinatura.
@@ -47,4 +47,15 @@ O piloto foi verificado com [WinFsp 2.2.26323](https://github.com/winfsp/winfsp/
 
 Installer/stable.pub contém apenas a chave pública Ed25519 do FraDrive. BuildUpdater.ps1 incorpora e verifica essa chave. Para uma distribuição independente altere a chave e o endereço de releases em Updater/channel.go. O certificado Authenticode do Windows é independente do manifesto assinado.
 
-O pacote FraDrive-win-x64.zip de atualização contém apenas os arquivos de App10b na raiz. A versão e o hash do ZIP são assinados em manifest.json e manifest.json.sig. Mantenha a chave privada fora das fontes. A versão estável 2.0.0.23 usa a tag v2.0.0.23. Os pré-lançamentos anteriores exigem a instalação manual da versão estável. Atualizações do próprio atualizador ainda requerem o instalador completo.
+O pacote FraDrive-win-x64.zip de atualização contém apenas os arquivos de App10b na raiz. A versão e o hash do ZIP são assinados em manifest.json e manifest.json.sig. Mantenha a chave privada fora das fontes. A versão estável 2.0.0.24 usa a tag v2.0.0.24. Os pré-lançamentos anteriores exigem a instalação manual da versão estável. Atualizações do próprio atualizador ainda requerem o instalador completo.
+
+
+## Pacote .24 (MEGA integrado)
+
+Compile App e GoogleLab em Release conforme etapas anteriores. Gere motor MEGA sem tag framegaqa conforme QA24Mega/Engine/Build.ps1. Com seis motores da versão TeraBox validada e MEGA novo:
+
+```powershell
+.\Installer\Build24.ps1 -PreviousPacked C:\Lab\PreviousPacked -MegaEngine C:\Lab\MegaMotorIntegrated.exe -QueueEngine C:\Lab\fdqueue.exe -ProtectedEngine C:\Lab\fdprotected-recovered.exe -Destination C:\Lab\Packed24
+```
+
+Destino novo. Script empacota oito motores e limpa staging temporario. Confira hashes e FraDrive.exe --update-check antes de instalar; nunca distribua motor QA, dados de laboratorio ou cofre de sessao.

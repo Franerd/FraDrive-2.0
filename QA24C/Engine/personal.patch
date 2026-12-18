@@ -1,0 +1,51 @@
+diff --git a/backend/onedrive/onedrive.go b/backend/onedrive/onedrive.go
+index 8f86650..b261bbb 100644
+--- a/backend/onedrive/onedrive.go
++++ b/backend/onedrive/onedrive.go
+@@ -3541,3 +3541,8 @@ var (
+ 	_ fs.DirSetModTimer  = (*Fs)(nil)
+ 	_ fs.MkdirMetadataer = (*Fs)(nil)
+ )
++
++// FraPersonalMultipart confines staging to multipart uploads on personal drives.
++func (f *Fs) FraPersonalMultipart(size int64) bool {
++	return f.driveType == driveTypePersonal && size > 0 && size >= int64(f.opt.UploadCutoff)
++}
+diff --git a/vfs/vfscache/item.go b/vfs/vfscache/item.go
+index 66b0756..70add66 100644
+--- a/vfs/vfscache/item.go
++++ b/vfs/vfscache/item.go
+@@ -75,6 +75,7 @@ type Item struct {
+ 
+ // Info is persisted to backing store
+ type Info struct {
++	FraPending  string        `json:",omitempty"`
+ 	ModTime     time.Time     // last time file was modified
+ 	ATime       time.Time     // last time file was accessed
+ 	Size        int64         // size of the file
+@@ -651,8 +652,16 @@ func (item *Item) _store(ctx context.Context, storeFn StoreFn) (err error) {
+ 	// Object has disappeared if cacheObj == nil
+ 	if cacheObj != nil {
+ 		o, name := item.o, item.name
++		stage, stageErr := item.fraStage(cacheObj.Size())
++		if stageErr != nil {
++			return stageErr
++		}
+ 		unlockMutexForCall(&item.mu, func() {
+-			o, err = operations.Copy(ctx, item.c.fremote, o, name, cacheObj)
++			if stage != "" {
++				o, err = fraPublish(ctx, item.c.fremote, cacheObj, name, stage)
++			} else {
++				o, err = operations.Copy(ctx, item.c.fremote, o, name, cacheObj)
++			}
+ 		})
+ 		if err != nil {
+ 			if errors.Is(err, fs.ErrorCantUploadEmptyFiles) {
+@@ -677,6 +686,7 @@ func (item *Item) _store(ctx context.Context, storeFn StoreFn) (err error) {
+ 		item.mu.Lock()
+ 	}
+ 
++	item.info.FraPending = ""
+ 	// Show item is clean and is eligible for cache removal
+ 	item.info.Dirty = false
+ 	err = item._save()

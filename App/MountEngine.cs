@@ -90,6 +90,8 @@ sealed partial class MountEngine : IDisposable
         motor.ErrorDataReceived += (_, e) =>
         {
             if (e.Data is not string line) { stderrDone.TrySetResult(); return; }
+            ObserveWrite(line);
+            if(mega)megaTransferLimit.Observe(line);
             if (mega && failure == FraDrive.Core.MegaLoginFailure.Unknown)
                 failure = FraDrive.Core.MegaLogin.Classify(line);
             var m = Regex.Match(line, @"Serving remote control on (http://127\.0\.0\.1:\d+)");
@@ -116,6 +118,7 @@ sealed partial class MountEngine : IDisposable
             if (mega)
             {
                 await Task.WhenAny(stderrDone.Task, Task.Delay(1500));
+                if(MegaTransferRestricted)throw new MegaLoginException(FraDrive.Core.MegaLoginFailure.TransferLimit);
                 if (stderrDone.Task.IsCompleted && failure != FraDrive.Core.MegaLoginFailure.Unknown)
                     throw new MegaLoginException(failure);
             }
@@ -126,6 +129,12 @@ sealed partial class MountEngine : IDisposable
     public async Task<(int Count, string File, int Errors)> Pending(bool displayOnly = false)
     {
         if (!Writable) return (0, "", 0);
+        if (ProtectedStreaming) return await ProtectedPending();
+        if (Streaming)
+        {
+            var live = await Stats();
+            return (live.Count, live.Name, 0);
+        }
         var disk = (await Call("vfs/stats")).GetProperty("diskCache");
         var count = disk.GetProperty("uploadsQueued").GetInt32() + disk.GetProperty("uploadsInProgress").GetInt32();
         var errors = disk.GetProperty("erroredFiles").GetInt32();
@@ -149,22 +158,31 @@ sealed partial class MountEngine : IDisposable
 
     public async Task Stop(Func<string, bool>? confirm = null)
     {
+        if(Volatile.Read(ref megaDirectBusy)!=0)throw new OperationCanceledException("MEGA direct active");
+        if(Volatile.Read(ref teraDirectBusy)!=0)throw new OperationCanceledException("Envio direto em andamento");
         if (Alive && verified)
         {
             var activity = await Stats();
             if (Writable)
             {
                 var pending = await Pending();
+                if (Streaming && (activity.Count > 0 || pending.Count > 0))
+                    throw new OperationCanceledException("Envio direto em andamento. Aguarde a confirmação.");
+                if(Streaming && verifyFs!=null && !DirectFailure)
+                {
+                    await CheckDestination();
+                    if(uncheckedItems || retries.Count!=0)FailDirect();
+                }
                 if (activity.Count + pending.Count + pending.Errors > 0)
                 {
                     var file = pending.File.Length == 0 ? activity.Name : pending.File;
-                    if (confirm == null || !confirm($"Transferência pendente · {file}\nNa fila ou enviando: {pending.Count}   Erros: {pending.Errors}\n\nDesmontar interrompe as transferências. O cache de escrita será preservado para a próxima montagem com a mesma conta. Feche os arquivos antes de continuar.\n\nDesmontar agora?"))
+                    if (confirm == null || !confirm(ProtectedStreaming ? $"Envio protegido sem confirmação · {file}\n\nPreserve a origem. O diário e eventuais arquivos provisórios serão mantidos, mas o conteúdo não fica guardado integralmente no cache e não será retomado automaticamente.\n\nDesmontar agora?" : $"Transferência pendente · {file}\nNa fila ou enviando: {pending.Count}   Erros: {pending.Errors}\n\nDesmontar interrompe as transferências. O cache de escrita será preservado para a próxima montagem com a mesma conta. Feche os arquivos antes de continuar.\n\nDesmontar agora?"))
                         throw new OperationCanceledException();
                 }
             }
             else if (activity.Count > 0) throw new InvalidOperationException();
-            try { using var r = await rc.PostAsync("core/quit", null); } catch (HttpRequestException) { }
-            await motor!.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(8));
+            try { using var r = await rc.PostAsync("core/quit", null); } catch (Exception ex) when(ex is HttpRequestException or TaskCanceledException) { }
+            await motor!.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(MegaProtected?35:8));
         }
         for (int i = 0; i < 40 && !Alive && Environment.GetLogicalDrives().Contains(Root); i++)
             await Task.Delay(100);
@@ -180,6 +198,7 @@ sealed partial class MountEngine : IDisposable
     }
     public void Dispose()
     {
+        ClearTeraDirect();
         var mounted = icon;
         icon = null;
         try { mounted?.Dispose(); }

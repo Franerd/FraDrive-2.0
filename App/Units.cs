@@ -57,7 +57,7 @@ public partial class Dashboard
         catch {MessageBox.Show(this,"Falha ao salvar. Verifique o acesso ao perfil do Windows.");return;}
         if(next==null && card!=null)
         {
-            extras.Remove(card);Cards.Children.Remove(card);
+            extras.Remove(card);Cards.Children.Remove(card); if(card.Spec.Type=="mega")try{MegaSessionStore.Forget(card.Profile.Id);}catch{MessageBox.Show(this,"Não foi possível apagar a sessão MEGA protegida.");}
             if(card.Spec.Type=="drive")
             {
                 try

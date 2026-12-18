@@ -52,13 +52,13 @@ public partial class MegaWindow : Window
         Email.IsReadOnly=!string.IsNullOrWhiteSpace(target.Profile.User);
         Hint.Text=Email.IsReadOnly
             ? "E-mail vinculado a esta unidade. Para usar outra conta, adicione outra unidade MEGA."
-            : "A primeira montagem salva o e-mail no perfil protegido do Windows. O rclone usa a senha e o código apenas nesta sessão.";
-        Mode.SelectedIndex=target.Profile.Write?1:0;
+            : "A primeira montagem salva o e-mail no perfil protegido do Windows. O motor MEGA usa a senha e o código apenas nesta sessão.";
+        Mode.SelectedIndex=target.Profile.Write?1:0; RememberSession.IsEnabled=true; RememberSession.IsChecked=MegaSessionStore.Exists(target.Profile.Id); if(RememberSession.IsChecked==true)Hint.Text="Sessão protegida disponível. Deixe senha e 2FA vazios para reutilizar.";
         Letters();
     }
     public MegaWindow()
     {
-        InitializeComponent();
+        InitializeComponent(); RememberSession.IsEnabled=false;
         Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "FraDrive.ico")));
         Letters();
         Loaded += (_, _) => Email.Focus();
@@ -143,7 +143,8 @@ public partial class MegaWindow : Window
             var candidate = new MountEngine();
             try
             {
-                var login = candidate.StartMega(email, Password.Password, Otp.Password, letter[0], Mode.SelectedIndex == 1);
+                var saved=card!=null && RememberSession.IsChecked==true && Password.Password.Length==0 ? MegaSessionStore.Read(card.Profile.Id,email) : null;
+                var login = saved!=null ? candidate.StartMegaSession(saved,letter[0],Mode.SelectedIndex==1) : candidate.StartMega(email, Password.Password, Otp.Password, letter[0], Mode.SelectedIndex == 1);
                 Password.Clear();
                 Otp.Clear();
                 await login;
@@ -152,7 +153,7 @@ public partial class MegaWindow : Window
             if(card!=null)
             {
                 card.Profile=card.Profile with {User=email};
-                card.Attached(candidate,letter);busy=false;DialogResult=true;return;
+                var saved=card.RememberMega(candidate,RememberSession.IsChecked==true); card.Attached(candidate,letter); if(!saved)MessageBox.Show(this,"Sessão montada, mas não foi possível guardar o acesso no Windows."); busy=false;DialogResult=true;return;
             }
             engine = candidate;
             _ = ReadCapacity(candidate);
@@ -169,7 +170,7 @@ public partial class MegaWindow : Window
                 MegaLoginException login => login.Message,
                 TimeoutException => "O MEGA demorou para responder. Aguarde antes de tentar novamente.",
                 ArgumentException => "Confira e-mail, senha e o código de seis dígitos, se ativado.",
-                FileNotFoundException or InvalidDataException => "Confira a instalação do rclone oficial.",
+                FileNotFoundException or InvalidDataException => "Confira a instalação do motor protegido do MEGA.",
                 InvalidOperationException when engine != null => "Há leituras em andamento. Tente desmontar quando terminarem.",
                 _ when engine != null => "Não foi possível confirmar a desmontagem. Confira a unidade.",
                 _ => "A conexão falhou. Confira e-mail, senha e código de dois fatores. Se persistir, verifique a rede e o WinFsp."
