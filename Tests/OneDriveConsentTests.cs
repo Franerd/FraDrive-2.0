@@ -5,6 +5,21 @@ using Xunit;
 public class OneDriveConsentTests
 {
     [Theory]
+    [InlineData("onedrive", "personal", "65Mi")]
+    [InlineData("onedrive", "business", null)]
+    [InlineData("drive", "personal", null)]
+    [InlineData("onedrive", "", null)]
+    public void CutoffOnlyForPersonal(string provider,string type,string? expected)
+    {
+        var options = new Dictionary<string,string> { ["drive_type"] = type };
+        UploadPolicy.ConfigureWrite(provider, options);
+        Assert.Equal(expected, options.GetValueOrDefault("upload_cutoff"));
+        options["upload_cutoff"] = "8Mi";
+        UploadPolicy.ConfigureWrite(provider, options);
+        Assert.Equal("8Mi", options["upload_cutoff"]);
+    }
+
+    [Theory]
     [InlineData(false,"Files.Read offline_access")]
     [InlineData(true,"Files.ReadWrite offline_access")]
     public void RequestsOnlySelectedMode(bool write,string scopes) =>
