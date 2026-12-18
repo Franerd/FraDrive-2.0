@@ -29,6 +29,7 @@ Source: "version.txt"; DestDir: "{app}\current"; Flags: ignoreversion
 Source: "App10b\*.gz"; DestDir: "{app}\current"; Flags: ignoreversion nocompression
 [Icons]
 Name: "{autoprograms}\FraDrive 2.0"; Filename: "{app}\current\FraDrive.exe"; WorkingDir: "{app}\current"
+Name: "{userstartup}\FraDrive 2.0"; Filename: "{app}\current\FraDrive.exe"; Parameters: "--startup"; WorkingDir: "{app}\current"
 [Run]
 Filename: "{app}\current\FraDrive.exe"; WorkingDir: "{app}\current"; Description: "Abrir o FraDrive ao concluir"; Flags: postinstall nowait skipifsilent unchecked; BeforeInstall: UnlockDesktop
 [Code]
@@ -163,17 +164,22 @@ begin
   else if not UninstallSilent then Result := AskClean;
 end;
 
+procedure RemoveLegacyStartup;
+var V: String;
+begin
+  if RegQueryStringValue(HKCU,'Software\Microsoft\Windows\CurrentVersion\Run','FraDrive2',V) and
+     (CompareText(V, ExpandConstant('"{app}\current\FraDrive.exe" --startup')) = 0) then
+    RegDeleteValue(HKCU,'Software\Microsoft\Windows\CurrentVersion\Run','FraDrive2');
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
-var V: String; Code: Integer;
+var Code: Integer;
 begin
   if (Step = usUninstall) and CleanProfile then begin
     if not Exec(ExpandConstant('{app}\FraDriveUpdate.exe'), '--purge-local-profile', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
       MsgBox('Não foi possível concluir a limpeza. Confira os dados locais antes de reinstalar.', mbError, MB_OK);
   end;
-  if Step = usPostUninstall then
-    if RegQueryStringValue(HKCU,'Software\Microsoft\Windows\CurrentVersion\Run','FraDrive2',V) and
-       (V = ExpandConstant('"{app}\current\FraDrive.exe" --startup')) then
-      RegDeleteValue(HKCU,'Software\Microsoft\Windows\CurrentVersion\Run','FraDrive2');
+  if Step = usPostUninstall then RemoveLegacyStartup;
 end;
 
 function Prerequisite(Name, Hash, Args: String; var Restart: Boolean): Boolean;
@@ -261,6 +267,7 @@ procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssPostInstall then begin
     Log('FraDrive: finalizing installation');
+    RemoveLegacyStartup;
     if not WizardSilent then begin
       WizardForm.StatusLabel.Caption := 'Finalizando a instalação do FraDrive…';
       WizardForm.StatusLabel.Update;

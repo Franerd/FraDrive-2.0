@@ -26,7 +26,7 @@ internal static class Program
         }
         if (File.Exists(Path.Combine(folder,".trial"))) return 4;
         using var mutex = new Mutex(true, @"Local\FraDrive.Desktop.v2", out var first);
-        if (args is ["--startup"] && (!first || !Reconnect.Any)) return 0;
+        if (args is ["--startup"] && !first) return 0;
         if (!first) { MessageBox.Show("Abra o FraDrive pelo ícone na bandeja do Windows.", "FraDrive"); return 2; }
         EngineLease.Sweep();
         if (args is ["--check-engines"])
