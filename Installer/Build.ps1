@@ -2,7 +2,7 @@ param(
  [Parameter(Mandatory)][string]$Stage,
  [Parameter(Mandatory)][string]$Compiler,
  [Parameter(Mandatory)][string]$Destination,
- [ValidatePattern('^2\.0\.0\.[1-9][0-9]{0,4}$')][string]$Version='2.0.0.24',
+ [ValidatePattern('^2\.0\.0\.[1-9][0-9]{0,4}$')][string]$Version='2.0.0.25',
  [string]$PilotPublicKey='',
  [string]$SignerThumbprint='',
  [string]$SignTool='',

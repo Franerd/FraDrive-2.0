@@ -24,3 +24,5 @@ Não publicar artefatos com o mesmo número da release anterior. Preparar a pró
 ## Complemento 19/12/2026: persistencia Google Drive
 
 A intencao de remontagem passa a ser gravada quando a unidade Google e montada com sucesso, nao somente no comando Sair. Retomada temporariamente malsucedida nao apaga os dados protegidos; desmontagem explicita e edicao de letra/modo cancelam a retomada. Build Release sem avisos/erros, 191/191 testes. Validacao em logon real e novo instalador ainda pendentes. A release 2.0.0.24 permanece imutavel.
+## Pre-release 2.0.0.25
+Hotfix de inicializacao e persistencia. Atualizacao in-place e execucao do atalho --startup testadas em dois PCs com Google Drive e MEGA; ambos remontaram sem nova autorizacao, em segundo plano e sem instancia duplicada. Reboot/logon real pendente. Distribuicao manual de pre-release; canal automatico e release Latest 2.0.0.24 inalterados.
