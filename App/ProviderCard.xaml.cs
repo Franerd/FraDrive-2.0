@@ -93,7 +93,7 @@ public partial class ProviderCard : UserControl
         resume=false;
         engine=current; MegaAttached(current);
         Preferred=selected;
-        Profile=Profile with {Letter=selected[0],Write=current.Writable,AccessVersion=1};
+        Profile=(Profile with {Letter=selected[0],Write=current.Writable,AccessVersion=1}).AfterAttach(current.GoogleRenewal);
         Host.Persist();
         Refresh();
         Changed?.Invoke(Profile.Name+" montado em "+selected);
@@ -122,7 +122,7 @@ public partial class ProviderCard : UserControl
         if (engine == null || busy) return;
         busy = true;
         Refresh();
-        try { await engine.Stop(exiting ? null : text=>MessageBox.Show(Window.GetWindow(this),text,"FraDrive • "+Spec.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); if(engine.TakeWarning())Host.WarnDirect(engine.Warning); engine=null; MegaDetached(exiting); Uploads=0; Speed=0; Changed?.Invoke(Profile.Name+" desmontado"); }
+        try { await engine.Stop(exiting ? null : text=>MessageBox.Show(Window.GetWindow(this),text,"FraDrive • "+Spec.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes); if(engine.TakeWarning())Host.WarnDirect(engine.Warning); engine=null; MegaDetached(exiting); if(Spec.Type=="drive" && !exiting){Profile=Profile.AfterDetach(exiting);Host.Persist();} Uploads=0; Speed=0; Changed?.Invoke(Profile.Name+" desmontado"); }
         catch (OperationCanceledException) { if(exiting)return; Changed?.Invoke("Desmontagem cancelada • "+Spec.Name); }
         catch (InvalidOperationException) { Changed?.Invoke(Profile.Name+" com leitura em andamento"); }
         catch { Changed?.Invoke("Confira a desmontagem de "+Spec.Name); }

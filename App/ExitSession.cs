@@ -32,7 +32,7 @@ public partial class Dashboard
             var mounted=extras.Where(c=>c.Mounted).ToArray();
             IsEnabled=false;
             if(standard && !readOnlyCatalog && mounted.Length>0)
-                UnitStore.Save(extras.Select(c=>c.Profile.Type=="mega"?c.Profile:c.Profile.RememberMount(c.Mounted,c.CurrentEngine?.GoogleRenewal)).ToList());
+                UnitStore.Save(extras.Select(c=>c.Profile.AtExit(c.Mounted,c.CurrentEngine?.GoogleRenewal)).ToList());
             Hide();
             Waiting("Desmontando unidades");
             int cycles=0;
@@ -71,7 +71,7 @@ public partial class Dashboard
         var manual=new List<string>();
         try
         {
-            foreach(var (card,p) in pending) card.Profile=p.ClearMount();
+            foreach(var (card,p) in pending) card.Profile=p.BeforeRestore();
             UnitStore.Save(Profiles());
             foreach(var (card,p) in pending)
             {

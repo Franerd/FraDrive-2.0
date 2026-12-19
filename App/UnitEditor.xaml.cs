@@ -48,7 +48,7 @@ public partial class UnitEditor:Window
         if(selected==null || UnitLetter.SelectedItem is not string letter)return;
         var next=(original??new UnitProfile(Guid.NewGuid().ToString("N"),selected.Type,"",letter[0]))
             with { Name=UnitName.Text.Trim(),Letter=letter[0],Write=AccessMode.SelectedIndex==1,AccessVersion=1 };
-        try { UnitProfile.Validate([..others,next]); }
+        next=next.AfterEdit(original); try { UnitProfile.Validate([..others,next]); }
         catch(InvalidDataException ex){Error.Text=ex.Message;return;}
         Result=next;ConnectNow=sender==SaveConnect;DialogResult=true;
     }

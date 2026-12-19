@@ -94,4 +94,25 @@ public class DriveConsentTests
         Assert.Null((u with {GoogleIdentity=null}).RememberMount(true,"test").ResumeGoogle);
         Assert.Equal(u,saved.ClearMount());
     }
+
+    [Fact]
+    public void GoogleMountIntentSurvivesWindowsShutdownAndFailedRestore()
+    {
+        var u=new UnitProfile("primary","drive","Google",'F',true,GoogleIdentity:"user");
+        var active=u.AfterAttach("renewal");
+        Assert.True(active.ResumeOnOpen);
+        Assert.Equal("renewal",active.ResumeGoogle);
+        Assert.Equal(active,active.BeforeRestore());
+        Assert.Equal(active,active.AtExit(false,null));
+        Assert.Equal(active,active.AfterDetach(true));
+        Assert.Equal(u,active.AfterDetach(false));
+        Assert.Equal(active,active.AfterEdit(active));
+        Assert.False((active with {Write=false}).AfterEdit(active).ResumeOnOpen);
+        Assert.Null((active with {Write=false}).AfterEdit(active).ResumeGoogle);
+        Assert.False((active with {Letter='G'}).AfterEdit(active).ResumeOnOpen);
+        Assert.False(u.AfterAttach(null).AfterDetach(false).ResumeOnOpen);
+        var readOnly=(u with {Write=false}).AfterAttach(null);
+        Assert.True(readOnly.ResumeOnOpen);
+        Assert.Null(readOnly.ResumeGoogle);
+    }
 }

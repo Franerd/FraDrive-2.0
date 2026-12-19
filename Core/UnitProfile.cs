@@ -22,6 +22,15 @@ public sealed record UnitProfile(string Id,string Type,string Name,char Letter,b
         ResumeGoogle=mounted && Type=="drive" && Write && GoogleIdentity!=null ? refresh : null
     };
     public UnitProfile ClearMount()=>RememberMount(false,null);
+    // Google must persist a successful mount immediately, not only on explicit app exit.
+    public UnitProfile AfterAttach(string? refresh) => Type=="drive" ? RememberMount(true,refresh) : this;
+    public UnitProfile AfterDetach(bool exiting) => Type=="drive" && !exiting ? ClearMount() : this;
+    public UnitProfile AfterEdit(UnitProfile? previous) =>
+        Type=="drive" && previous!=null && (previous.Write!=Write || previous.Letter!=Letter) ? ClearMount() : this;
+    // A temporarily failed restore must not erase the saved Google session.
+    public UnitProfile BeforeRestore() => Type=="drive" ? this : ClearMount();
+    public UnitProfile AtExit(bool mounted,string? refresh) =>
+        Type=="mega" || Type=="drive" && !mounted ? this : RememberMount(mounted,refresh);
 
     // Older builds wrote only to a private folder. Never widen a saved grant.
     public UnitProfile UpgradeAccess()=>AccessVersion!=0?this:this with {

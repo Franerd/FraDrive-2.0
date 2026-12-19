@@ -20,3 +20,7 @@
 - Para instalações antigas sem atalho, é necessário executar o instalador corrigido; a troca de binários pelo atualizador antigo, sozinha, não cria o atalho.
 
 Não publicar artefatos com o mesmo número da release anterior. Preparar a próxima versão e o manifesto autenticado após aprovação da homologação.
+
+## Complemento 19/12/2026: persistencia Google Drive
+
+A intencao de remontagem passa a ser gravada quando a unidade Google e montada com sucesso, nao somente no comando Sair. Retomada temporariamente malsucedida nao apaga os dados protegidos; desmontagem explicita e edicao de letra/modo cancelam a retomada. Build Release sem avisos/erros, 191/191 testes. Validacao em logon real e novo instalador ainda pendentes. A release 2.0.0.24 permanece imutavel.
